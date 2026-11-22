@@ -89,7 +89,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [ ] P28 `refactor(admin)` — AdminMenu + AdminGuard + Dashboard + biểu đồ có animation + polling.
 - [ ] P29 `refactor(admin)` — Orders (danh sách).
 - [ ] P30 `refactor(admin)` — OrderDetail.
-- [ ] P31 `refactor(admin)` — Products (danh sách).
+- [x] P31 `refactor(admin)` — Products (danh sách).
 - [ ] P32 `refactor(admin)` — ProductEdit/New + BookForm + VariantDialog.
 - [ ] P33 `refactor(admin)` — Categories.
 - [ ] P34 `refactor(admin)` — Accounts (danh sách).

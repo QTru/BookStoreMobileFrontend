@@ -1,6 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, YStack, XStack } from 'tamagui';
 import { router } from 'expo-router';
 import { BookOpen, Eye, EyeOff, Plus } from 'lucide-react-native';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { ADMIN_POLL_MS } from '@/config/env';
+import { usePolling } from '@/hooks/usePolling';
 import BookCover from '@/components/common/BookCover/BookCover';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
@@ -51,7 +56,8 @@ const priceRange = (b: AdminBookRow) =>
 export default function AdminProducts() {
   const dispatch = useAppDispatch();
   const { values, page, update } = useListParams(DEFAULTS);
-  const { data, isLoading, isFetching, error, refetch } = useGetAdminBooksQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetAdminBooksQuery(
+    {
     q: values.q,
     categoryIds: splitList(values.categoryIds).map(Number),
     status: splitList(values.status) as BookStatus[],
@@ -59,7 +65,9 @@ export default function AdminProducts() {
     usage: values.usage as Usage,
     sort: values.sort,
     page: page - 1,
-  });
+    },
+    usePolling(ADMIN_POLL_MS),
+  );
   const { data: lookups } = useGetAdminLookupsQuery();
   const [setStatus] = useSetBookStatusMutation();
   const [deleteBook] = useDeleteBookMutation();
@@ -110,76 +118,76 @@ export default function AdminProducts() {
   const filterCount =
     (values.categoryIds ? 1 : 0) + (values.status ? 1 : 0) + (values.format ? 1 : 0) + (values.usage ? 1 : 0);
 
-  const renderItem = (b: AdminBookRow) => (
-    <AdminCard onPress={() => router.push(`/admin/products/${b.id}`)} style={{ alignItems: 'flex-start' }}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <BookCover src={b.coverImageUrl} title={b.title} iconSize={14} style={{ width: 52, borderRadius: 4 }} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text numberOfLines={2} style={{ fontSize: 15, fontWeight: '700', color: colors.charcoal }}>
-            {b.title}
-          </Text>
-          <Text numberOfLines={1} style={{ fontSize: 12, color: colors.charcoal60 }}>
-            {b.authors ?? 'No author'} · {b.categoryName}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-            {b.formats.length === 0 ? (
-              <Text style={{ fontSize: 12, color: colors.amber500 }}>No edition</Text>
-            ) : (
-              b.formats.map((f) => (
-                <Text
-                  key={f}
-                  style={{
-                    fontSize: 11,
-                    color: colors.charcoal70,
-                    backgroundColor: colors.charcoal10,
-                    borderRadius: 4,
-                    paddingHorizontal: 6,
-                    paddingVertical: 1,
-                  }}
-                >
-                  {FORMAT_LABELS[f]}
+  const renderItem = (b: AdminBookRow, index: number) => (
+    <Animated.View entering={index < 10 ? FadeInDown.duration(220) : undefined}>
+      <AdminCard onPress={() => router.push(`/admin/products/${b.id}`)} style={{ alignItems: 'flex-start' }}>
+        <XStack gap={12}>
+          <BookCover src={b.coverImageUrl} title={b.title} iconSize={14} style={{ width: 52, borderRadius: 4 }} />
+          <YStack flex={1} gap={4}>
+            <Text numberOfLines={2} fontSize={15} fontWeight="700" color="charcoal" text="left">
+              {b.title}
+            </Text>
+            <Text numberOfLines={1} fontSize={12} color="charcoal60" text="left">
+              {b.authors ?? 'No author'} · {b.categoryName}
+            </Text>
+            <XStack flexWrap="wrap" gap={4}>
+              {b.formats.length === 0 ? (
+                <Text fontSize={12} color="amber500">
+                  No edition
                 </Text>
-              ))
-            )}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.charcoal }}>{priceRange(b)}</Text>
-            {b.stock !== null && (
-              <Text style={{ fontSize: 12, fontWeight: b.stock <= 0 ? '700' : '400', color: b.stock <= 0 ? colors.red600 : colors.charcoal60 }}>
-                Stock {b.stock}
+              ) : (
+                b.formats.map((f) => (
+                  <Text key={f} fontSize={11} color="charcoal70" bg="charcoal10" rounded={4} px={6} py={1}>
+                    {FORMAT_LABELS[f]}
+                  </Text>
+                ))
+              )}
+            </XStack>
+            <XStack flexWrap="wrap" items="center" gap={10}>
+              <Text fontSize={13} fontWeight="600" color="charcoal">
+                {priceRange(b)}
+              </Text>
+              {b.stock !== null && (
+                <Text fontSize={12} fontWeight={b.stock <= 0 ? '700' : '400'} color={b.stock <= 0 ? 'red600' : 'charcoal60'}>
+                  Stock {b.stock}
+                </Text>
+              )}
+              <Text fontSize={12} color="charcoal60">
+                {b.orderCount} orders
+              </Text>
+              <StatusBadge {...BOOK_STATUS[b.status]} />
+            </XStack>
+            <XStack items="center" gap={8} mt={2}>
+              <PressableScale
+                onPress={() => void toggleHidden(b)}
+                accessibilityRole="button"
+                accessibilityLabel={b.status === 'ACTIVE' ? `Hide ${b.title}` : `Show ${b.title}`}
+                hitSlop={8}
+                style={{ padding: 6 }}
+              >
+                {b.status === 'ACTIVE' ? (
+                  <EyeOff size={18} color={colors.charcoal60} />
+                ) : (
+                  <Eye size={18} color={colors.charcoal60} />
+                )}
+              </PressableScale>
+              <DeleteButton
+                compact
+                deletable={b.deletable}
+                reasons={b.blockedReasons}
+                label={`Delete ${b.title}`}
+                onDelete={() => askDelete(b)}
+              />
+            </XStack>
+            {!b.deletable && b.blockedReasons.length > 0 && (
+              <Text fontSize={11} color="charcoal50" text="left">
+                Cannot delete: {b.blockedReasons.join('; ')}.
               </Text>
             )}
-            <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{b.orderCount} orders</Text>
-            <StatusBadge {...BOOK_STATUS[b.status]} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-            <Pressable
-              onPress={() => void toggleHidden(b)}
-              accessibilityRole="button"
-              accessibilityLabel={b.status === 'ACTIVE' ? `Hide ${b.title}` : `Show ${b.title}`}
-              hitSlop={8}
-              style={{ padding: 6 }}
-            >
-              {b.status === 'ACTIVE' ? (
-                <EyeOff size={18} color={colors.charcoal60} />
-              ) : (
-                <Eye size={18} color={colors.charcoal60} />
-              )}
-            </Pressable>
-            <DeleteButton
-              compact
-              deletable={b.deletable}
-              reasons={b.blockedReasons}
-              label={`Delete ${b.title}`}
-              onDelete={() => askDelete(b)}
-            />
-          </View>
-          {!b.deletable && b.blockedReasons.length > 0 && (
-            <Text style={{ fontSize: 11, color: colors.charcoal50 }}>Cannot delete: {b.blockedReasons.join('; ')}.</Text>
-          )}
-        </View>
-      </View>
-    </AdminCard>
+          </YStack>
+        </XStack>
+      </AdminCard>
+    </Animated.View>
   );
 
   return (
@@ -190,7 +198,7 @@ export default function AdminProducts() {
         keyExtractor={(b) => b.id}
         loading={isLoading}
         fetching={isFetching && !isLoading}
-        error={error ? toQueryError(error as QueryError)?.message : null}
+        error={error && data === undefined ? toQueryError(error as QueryError)?.message : null}
         onRetry={() => void refetch()}
         onRefresh={() => refetch()}
         skeletonHeight={120}
@@ -204,7 +212,8 @@ export default function AdminProducts() {
           icon: <Plus size={18} color={colors.white} />,
         }}
         header={
-          <View style={{ gap: 12 }}>
+          <YStack gap={12}>
+            <StaleBanner show={isError && data !== undefined} onRetry={() => void refetch()} />
             <AdminPageHeader
               description="Books and their editions. A book that was ever ordered cannot be deleted: hide it instead."
             />
@@ -255,7 +264,7 @@ export default function AdminProducts() {
               }
             />
             {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="books" />}
-          </View>
+          </YStack>
         }
       />
       {confirm.dialog}
