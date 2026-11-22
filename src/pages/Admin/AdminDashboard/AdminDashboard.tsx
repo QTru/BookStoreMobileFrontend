@@ -13,7 +13,6 @@ import { usePeriod } from '@/features/admin/dashboard/usePeriod';
 import AdminOrdersTable from '@/features/admin/components/AdminOrdersTable/AdminOrdersTable';
 import { AdminPageHeader, AdminScreen, Panel } from '@/features/admin/components/AdminUi/AdminUi';
 import PeriodPicker from '@/features/admin/components/PeriodPicker/PeriodPicker';
-import ExportButton from '@/features/admin/components/ExportButton/ExportButton';
 import StatCard from '@/features/admin/components/StatCard/StatCard';
 import CategoryChart from '@/features/admin/components/charts/CategoryChart';
 import DonutChart from '@/features/admin/components/charts/DonutChart';
@@ -77,16 +76,6 @@ export default function AdminDashboard() {
           shown
             ? `Statistics for ${range(shown.from, shown.to)}${period.isOngoing ? ' (up to today)' : ''}, compared with the period before.`
             : 'Choose a period to see its statistics.'
-        }
-        actions={
-          shown && (
-            <ExportButton
-              url="/api/admin/stats/excel"
-              fileName="report.xlsx"
-              label="Export report"
-              params={{ from: shown.from, to: shown.to }}
-            />
-          )
         }
       />
       <PeriodPicker period={period} />

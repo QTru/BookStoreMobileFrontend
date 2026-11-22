@@ -23,7 +23,6 @@ import ListControls, {
 } from '@/features/admin/components/ListControls/ListControls';
 import { joinList, splitList } from '@/features/admin/sorting';
 import { AdminCard, AdminPageHeader, DeleteButton, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
-import ExportButton from '@/features/admin/components/ExportButton/ExportButton';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
 import { toQueryError, type QueryError } from '@/services/axiosBaseQuery';
 import { colors } from '@/styles/colors';
@@ -208,21 +207,6 @@ export default function AdminProducts() {
           <View style={{ gap: 12 }}>
             <AdminPageHeader
               description="Books and their editions. A book that was ever ordered cannot be deleted: hide it instead."
-              actions={
-                <ExportButton
-                  url="/api/admin/books/excel"
-                  fileName="products.xlsx"
-                  disabled={data?.totalElements === 0}
-                  params={{
-                    q: values.q,
-                    categoryIds: splitList(values.categoryIds).map(Number),
-                    status: splitList(values.status),
-                    format: splitList(values.format),
-                    usage: values.usage,
-                    sort: values.sort,
-                  }}
-                />
-              }
             />
             <ListControls
               search={{

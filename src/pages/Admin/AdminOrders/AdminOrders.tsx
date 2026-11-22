@@ -18,7 +18,6 @@ import { AdminOrderCard } from '@/features/admin/components/AdminOrdersTable/Adm
 import ListControls, { DateRange, MultiSelect, ResultCount } from '@/features/admin/components/ListControls/ListControls';
 import StatusChips from '@/features/admin/components/StatusChips/StatusChips';
 import { AdminPageHeader } from '@/features/admin/components/AdminUi/AdminUi';
-import ExportButton from '@/features/admin/components/ExportButton/ExportButton';
 import { colors } from '@/styles/colors';
 import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/types/order.types';
 
@@ -128,12 +127,6 @@ export default function AdminOrders() {
                   <Button onPress={askConfirmAll} disabled={pending === 0} icon={<CheckCheck size={16} color={colors.white} />}>
                     {pending > 0 ? `Confirm all (${pending})` : 'Confirm all'}
                   </Button>
-                  <ExportButton
-                    url="/api/admin/orders/excel"
-                    fileName="orders.xlsx"
-                    disabled={data?.totalElements === 0}
-                    params={{ ...shared, status: statuses, sort: values.sort }}
-                  />
                 </>
               }
             />

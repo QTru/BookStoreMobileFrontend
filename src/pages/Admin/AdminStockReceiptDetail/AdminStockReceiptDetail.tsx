@@ -9,7 +9,6 @@ import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
 import { adminError } from '@/features/admin/adminErrors';
 import { PURCHASE_TYPE, RECEIPT_STATUS } from '@/features/admin/adminLabels';
 import { AdminPageHeader, AdminScreen, Panel, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
-import ExportButton from '@/features/admin/components/ExportButton/ExportButton';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
 import {
   useCancelReceiptMutation,
@@ -143,11 +142,7 @@ export default function AdminStockReceiptDetail() {
             </Button>
           </View>
         </View>
-      ) : (
-        receipt.status === 'CONFIRMED' && (
-          <ExportButton url={`/api/admin/stock-receipts/${id}/pdf`} fileName={`${receipt.code}.pdf`} label="Download PDF" />
-        )
-      )}
+      ) : null}
 
       <Panel title="Supplier">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
