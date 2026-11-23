@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { Plus } from 'lucide-react-native';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
 import SelectField from '@/components/common/SelectField/SelectField';
@@ -205,12 +206,9 @@ function VariantForm({
 
   return (
     <>
-      <View style={{ gap: 16 }}>
+      <YStack gap={16}>
         {banner && (
-          <Text
-            accessibilityRole="alert"
-            style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 13, color: colors.red700 }}
-          >
+          <Text role="alert" rounded={6} bg="red50" p={12} fontSize={13} color="red700" text="left">
             {banner}
           </Text>
         )}
@@ -283,7 +281,7 @@ function VariantForm({
           onChangeText={(t) => set('isbn', t)}
           error={errors.isbn}
         />
-        <View style={{ gap: 6 }}>
+        <YStack gap={6}>
           <SelectField
             label="Publisher"
             optional
@@ -294,16 +292,18 @@ function VariantForm({
             ]}
             onValueChange={(v) => set('publisherId', v)}
           />
-          <Pressable
+          <PressableScale
             onPress={() => setNewPublisher(true)}
             accessibilityRole="button"
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
           >
             <Plus size={14} color={colors.forest} />
-            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.forest }}>New publisher</Text>
-          </Pressable>
-        </View>
+            <Text fontSize={13} fontWeight="700" color="forest">
+              New publisher
+            </Text>
+          </PressableScale>
+        </YStack>
         <FormField
           label="Publication year"
           optional
@@ -334,10 +334,10 @@ function VariantForm({
             />
           </>
         ) : (
-          <View
-            style={{ gap: 16, borderRadius: 10, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>File</Text>
+          <YStack gap={16} rounded={10} borderWidth={1} borderColor="charcoal10" p={14}>
+            <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
+              File
+            </Text>
             <SelectField
               label="File format"
               value={draft.fileFormat}
@@ -397,25 +397,25 @@ function VariantForm({
                 Allow download
               </Checkbox>
             </View>
-          </View>
+          </YStack>
         )}
 
         {variant && variant.stock !== null && (
-          <Text style={{ borderRadius: 6, backgroundColor: colors.charcoal10, padding: 12, fontSize: 12, color: colors.charcoal70 }}>
+          <Text rounded={6} bg="charcoal10" p={12} fontSize={12} color="charcoal70" text="left">
             Stock: {variant.stock} on hand, {variant.reserved} reserved for orders, {variant.available} available. Stock
             changes come in through goods receipts.
           </Text>
         )}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+        <XStack justify="flex-end" gap={8}>
           <Button variant="outline" onPress={onClose} disabled={busy}>
             Cancel
           </Button>
           <Button onPress={() => void submit()} loading={busy}>
             {variant ? 'Save edition' : 'Add edition'}
           </Button>
-        </View>
-      </View>
+        </XStack>
+      </YStack>
       <NameDialog
         open={newPublisher}
         title="New publisher"

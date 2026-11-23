@@ -90,7 +90,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [ ] P29 `refactor(admin)` — Orders (danh sách).
 - [ ] P30 `refactor(admin)` — OrderDetail.
 - [x] P31 `refactor(admin)` — Products (danh sách).
-- [ ] P32 `refactor(admin)` — ProductEdit/New + BookForm + VariantDialog.
+- [x] P32 `refactor(admin)` — ProductEdit/New + BookForm + VariantDialog.
 - [ ] P33 `refactor(admin)` — Categories.
 - [ ] P34 `refactor(admin)` — Accounts (danh sách).
 - [ ] P35 `refactor(admin)` — AccountDetail.

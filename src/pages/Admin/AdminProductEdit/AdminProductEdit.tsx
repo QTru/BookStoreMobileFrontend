@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AlertTriangle, ExternalLink, Pencil, Plus } from 'lucide-react-native';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
@@ -197,14 +199,18 @@ function ExistingBook({
         }
       />
       {book.warnings.length > 0 && (
-        <View style={{ gap: 6, borderRadius: 8, backgroundColor: colors.amber400 + '33', padding: 12 }}>
+        <YStack gap={6} rounded={8} bg="amber50" p={12}>
           {book.warnings.map((w) => (
-            <View key={w} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-              <AlertTriangle size={16} color={colors.amber500} style={{ marginTop: 1 }} />
-              <Text style={{ flex: 1, fontSize: 13, color: colors.charcoal }}>{w}</Text>
-            </View>
+            <XStack key={w} items="flex-start" gap={8}>
+              <View mt={1}>
+                <AlertTriangle size={16} color={colors.amber500} />
+              </View>
+              <Text flex={1} fontSize={13} color="charcoal" text="left">
+                {w}
+              </Text>
+            </XStack>
           ))}
-        </View>
+        </YStack>
       )}
 
       <BookForm key={book.updatedAt} book={book} lookups={lookups!} saving={saving} save={save} />
@@ -212,131 +218,124 @@ function ExistingBook({
       <Panel
         title={`Editions (${book.variants.length})`}
         actions={
-          <Button
-            size="sm"
-            icon={<Plus size={14} color={colors.white} />}
-            onPress={() => setEditing('new')}
-          >
+          <Button size="sm" icon={<Plus size={14} color={colors.white} />} onPress={() => setEditing('new')}>
             Add edition
           </Button>
         }
       >
         {book.variants.length === 0 ? (
-          <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
+          <Text fontSize={13} color="charcoal60" text="left">
             No edition yet: the book cannot be sold until it has one.
           </Text>
         ) : (
-          <View style={{ gap: 10 }}>
-            {book.variants.map((v) => (
-              <View
-                key={v.id}
-                style={{ gap: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.charcoal10, padding: 12 }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.charcoal }}>
-                    {FORMAT_LABELS[v.formatType]}
-                  </Text>
-                  <StatusBadge {...BOOK_STATUS[v.status]} />
-                  <Pressable
-                    onPress={() => setEditing(v)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Edit edition ${v.sku}`}
-                    hitSlop={8}
-                    style={{ padding: 6 }}
-                  >
-                    <Pencil size={18} color={colors.charcoal60} />
-                  </Pressable>
-                  <DeleteButton
-                    compact
-                    deletable={v.deletable}
-                    reasons={v.blockedReasons}
-                    label={`Delete edition ${v.sku}`}
-                    onDelete={() => askDeleteVariant(v)}
-                  />
-                </View>
-                <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
-                  {v.sku}
-                  {v.isbn ? ` · ${v.isbn}` : ''}
-                  {v.publisherName ? ` · ${v.publisherName}` : ''}
-                </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.charcoal }}>
-                    {formatCurrency(v.salePrice)}
-                  </Text>
-                  <Text style={{ fontSize: 13, color: colors.charcoal60, textDecorationLine: 'line-through' }}>
-                    {formatCurrency(v.coverPrice)}
-                  </Text>
-                  {v.available === null ? (
-                    <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{v.digital?.fileFormat ?? 'Digital'}</Text>
-                  ) : (
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: v.available <= (v.minStockThreshold ?? 0) ? '700' : '400',
-                        color: v.available <= (v.minStockThreshold ?? 0) ? colors.red600 : colors.charcoal60,
-                      }}
+          <YStack gap={10}>
+            {book.variants.map((v, index) => (
+              <Animated.View key={v.id} entering={index < 10 ? FadeInDown.duration(220) : undefined} layout={LinearTransition}>
+                <YStack gap={4} rounded={10} borderWidth={1} borderColor="charcoal10" p={12}>
+                  <XStack items="center" gap={8}>
+                    <Text flex={1} fontSize={15} fontWeight="700" color="charcoal" text="left">
+                      {FORMAT_LABELS[v.formatType]}
+                    </Text>
+                    <StatusBadge {...BOOK_STATUS[v.status]} />
+                    <PressableScale
+                      onPress={() => setEditing(v)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit edition ${v.sku}`}
+                      hitSlop={8}
+                      style={{ padding: 6 }}
                     >
-                      Stock {v.available} ({v.stock} on hand, {v.reserved} reserved)
+                      <Pencil size={18} color={colors.charcoal60} />
+                    </PressableScale>
+                    <DeleteButton
+                      compact
+                      deletable={v.deletable}
+                      reasons={v.blockedReasons}
+                      label={`Delete edition ${v.sku}`}
+                      onDelete={() => askDeleteVariant(v)}
+                    />
+                  </XStack>
+                  <Text fontSize={12} color="charcoal60" text="left">
+                    {v.sku}
+                    {v.isbn ? ` · ${v.isbn}` : ''}
+                    {v.publisherName ? ` · ${v.publisherName}` : ''}
+                  </Text>
+                  <XStack flexWrap="wrap" gap={12}>
+                    <Text fontSize={13} fontWeight="700" color="charcoal">
+                      {formatCurrency(v.salePrice)}
+                    </Text>
+                    <Text fontSize={13} color="charcoal60" textDecorationLine="line-through">
+                      {formatCurrency(v.coverPrice)}
+                    </Text>
+                    {v.available === null ? (
+                      <Text fontSize={12} color="charcoal50">
+                        {v.digital?.fileFormat ?? 'Digital'}
+                      </Text>
+                    ) : (
+                      <Text
+                        fontSize={12}
+                        fontWeight={v.available <= (v.minStockThreshold ?? 0) ? '700' : '400'}
+                        color={v.available <= (v.minStockThreshold ?? 0) ? 'red600' : 'charcoal60'}
+                      >
+                        Stock {v.available} ({v.stock} on hand, {v.reserved} reserved)
+                      </Text>
+                    )}
+                    <Text fontSize={12} color="charcoal60">
+                      {v.orderCount} orders
+                    </Text>
+                  </XStack>
+                  {!v.deletable && v.blockedReasons.length > 0 && (
+                    <Text fontSize={11} color="charcoal50" text="left">
+                      Cannot delete: {v.blockedReasons.join('; ')}.
                     </Text>
                   )}
-                  <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{v.orderCount} orders</Text>
-                </View>
-                {!v.deletable && v.blockedReasons.length > 0 && (
-                  <Text style={{ fontSize: 11, color: colors.charcoal50 }}>
-                    Cannot delete: {v.blockedReasons.join('; ')}.
-                  </Text>
-                )}
-              </View>
+                </YStack>
+              </Animated.View>
             ))}
-          </View>
+          </YStack>
         )}
-        <Text style={{ fontSize: 12, color: colors.charcoal50 }}>
+        <Text fontSize={12} color="charcoal50" text="left">
           Stock is shown as available (on hand minus reserved for orders). It changes through goods receipts.
         </Text>
       </Panel>
 
       <Panel title="Price history">
         {book.priceHistory.length === 0 ? (
-          <Text style={{ fontSize: 13, color: colors.charcoal60 }}>No price change yet.</Text>
+          <Text fontSize={13} color="charcoal60" text="left">
+            No price change yet.
+          </Text>
         ) : (
-          <View>
+          <YStack>
             {book.priceHistory.map((h, i) => (
-              <View
-                key={i}
-                style={{
-                  gap: 2,
-                  paddingVertical: 8,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: colors.charcoal10,
-                }}
-              >
-                <Text style={{ fontSize: 13, color: colors.charcoal }}>
+              <YStack key={i} gap={2} py={8} borderTopWidth={i === 0 ? 0 : 1} borderTopColor="charcoal10">
+                <Text fontSize={13} color="charcoal" text="left">
                   {h.sku} · {h.priceType === 'SALE_PRICE' ? 'Sale price' : 'Cover price'}{' '}
-                  <Text style={{ color: colors.charcoal50, textDecorationLine: 'line-through' }}>
+                  <Text color="charcoal50" textDecorationLine="line-through">
                     {formatCurrency(h.oldPrice)}
                   </Text>{' '}
-                  → <Text style={{ fontWeight: '700' }}>{formatCurrency(h.newPrice)}</Text>
-                  {h.reason ? <Text style={{ color: colors.charcoal60 }}> · {h.reason}</Text> : null}
+                  → <Text fontWeight="700">{formatCurrency(h.newPrice)}</Text>
+                  {h.reason ? <Text color="charcoal60"> · {h.reason}</Text> : null}
                 </Text>
-                <Text style={{ fontSize: 12, color: colors.charcoal50 }}>
+                <Text fontSize={12} color="charcoal50" text="left">
                   {formatDateTime(h.changedAt)}
                   {h.changedBy ? ` · ${h.changedBy}` : ''}
                 </Text>
-              </View>
+              </YStack>
             ))}
-          </View>
+          </YStack>
         )}
       </Panel>
 
       <Panel title="Visibility and deletion" style={{ borderColor: colors.red400 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Status:</Text>
+        <XStack items="center" gap={8}>
+          <Text fontSize={14} fontWeight="700" color="charcoal">
+            Status:
+          </Text>
           <StatusBadge {...BOOK_STATUS[book.status]} />
-        </View>
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        </XStack>
+        <Text fontSize={12} color="charcoal60" text="left">
           Hidden and discontinued books stay in past orders but are not shown in the store.
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <XStack flexWrap="wrap" gap={8}>
           {(Object.keys(BOOK_STATUS) as BookStatus[])
             .filter((s) => s !== book.status)
             .map((s) => (
@@ -344,8 +343,8 @@ function ExistingBook({
                 {s === 'ACTIVE' ? 'Show in store' : s === 'HIDDEN' ? 'Hide' : 'Discontinue'}
               </Button>
             ))}
-        </View>
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        </XStack>
+        <Text fontSize={12} color="charcoal60" text="left">
           Only a book that was never ordered (and has no stock or library history) can be deleted.
         </Text>
         <DeleteButton

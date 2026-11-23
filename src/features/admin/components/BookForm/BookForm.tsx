@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { Plus, UserPlus, X } from 'lucide-react-native';
 import FormField from '@/components/common/FormField/FormField';
 import SelectField from '@/components/common/SelectField/SelectField';
 import TextAreaField from '@/components/common/TextAreaField/TextAreaField';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import BookCover from '@/components/common/BookCover/BookCover';
 import Button from '@/components/common/Button/Button';
 import { colors } from '@/styles/colors';
@@ -103,10 +104,7 @@ export default function BookForm({
     <>
       <Panel title="Book details" style={{ gap: 16 }}>
         {banner && (
-          <Text
-            accessibilityRole="alert"
-            style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 13, color: colors.red700 }}
-          >
+          <Text role="alert" rounded={6} bg="red50" p={12} fontSize={13} color="red700" text="left">
             {banner}
           </Text>
         )}
@@ -149,7 +147,7 @@ export default function BookForm({
           onValueChange={(v) => set('status', v as BookStatus)}
           hint={form.status === 'ACTIVE' ? 'Shown in the store' : 'Not shown in the store'}
         />
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+        <XStack gap={12} items="flex-start">
           <BookCover
             key={form.coverImageUrl}
             src={form.coverImageUrl.trim() || null}
@@ -157,7 +155,7 @@ export default function BookForm({
             iconSize={20}
             style={{ width: 72, borderRadius: 6, borderWidth: 1, borderColor: colors.charcoal10 }}
           />
-          <View style={{ flex: 1 }}>
+          <View flex={1}>
             <FormField
               label="Cover image URL"
               optional
@@ -171,7 +169,7 @@ export default function BookForm({
               error={errors.coverImageUrl}
             />
           </View>
-        </View>
+        </XStack>
         <TextAreaField
           label="Description"
           optional
@@ -180,9 +178,11 @@ export default function BookForm({
           onChangeText={(t) => set('description', t)}
         />
 
-        <View style={{ gap: 12, borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 16 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Authors and contributors</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <YStack gap={12} borderTopWidth={1} borderTopColor="charcoal10" pt={16}>
+          <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
+            Authors and contributors
+          </Text>
+          <XStack flexWrap="wrap" gap={8}>
             <Button
               variant="outline"
               size="sm"
@@ -204,20 +204,19 @@ export default function BookForm({
             >
               New author
             </Button>
-          </View>
+          </XStack>
           {form.contributors.length === 0 && (
-            <Text style={{ fontSize: 13, color: colors.charcoal50 }}>No contributor yet. Add at least one author.</Text>
+            <Text fontSize={13} color="charcoal50" text="left">
+              No contributor yet. Add at least one author.
+            </Text>
           )}
           {form.contributors.map((c, index) => (
-            <View
-              key={index}
-              style={{ gap: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10, padding: 12 }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal60 }}>
+            <YStack key={index} gap={8} rounded={8} borderWidth={1} borderColor="charcoal10" p={12}>
+              <XStack items="center" justify="space-between">
+                <Text fontSize={12} fontWeight="600" color="charcoal60">
                   Contributor {index + 1}
                 </Text>
-                <Pressable
+                <PressableScale
                   onPress={() =>
                     set(
                       'contributors',
@@ -229,8 +228,8 @@ export default function BookForm({
                   hitSlop={8}
                 >
                   <X size={18} color={colors.charcoal60} />
-                </Pressable>
-              </View>
+                </PressableScale>
+              </XStack>
               <SelectField
                 label="Person"
                 value={String(c.authorId)}
@@ -253,14 +252,14 @@ export default function BookForm({
                   )
                 }
               />
-            </View>
+            </YStack>
           ))}
           {errors.contributors && (
-            <Text accessibilityRole="alert" style={{ fontSize: 12, color: colors.red600 }}>
+            <Text role="alert" fontSize={12} color="red600" text="left">
               {errors.contributors}
             </Text>
           )}
-        </View>
+        </YStack>
 
         <Button onPress={() => void submit()} loading={saving} fullWidth>
           {book ? 'Save book details' : 'Create book'}
