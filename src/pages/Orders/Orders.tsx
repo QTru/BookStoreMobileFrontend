@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PackageOpen } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/features/auth/authSlice';
 import { useGetMyOrdersQuery, useGetOrderCountsQuery } from '@/features/orders/services/orderApi';
@@ -12,9 +14,12 @@ import Button from '@/components/common/Button/Button';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import LoadMore from '@/components/common/LoadMore/LoadMore';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { usePolling } from '@/hooks/usePolling';
+import { ORDERS_POLL_MS } from '@/config/env';
 import type { OrderCounts, OrderSummary } from '@/types/order.types';
-import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
 const tabCount = (counts: OrderCounts | undefined, statuses: (keyof OrderCounts)[]) =>
@@ -32,10 +37,14 @@ export default function Orders() {
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [pulling, setPulling] = useState(false);
 
-  const { data: counts, refetch: refetchCounts } = useGetOrderCountsQuery(user.id);
-  const { currentData, isFetching, isLoading, error, refetch } = useGetMyOrdersQuery(
+  // Only the first page refreshes itself: later pages stay as they were loaded.
+  const polling = usePolling(ORDERS_POLL_MS);
+  const pollFirstPage = { ...polling, pollingInterval: page === 0 ? polling.pollingInterval : 0 };
+
+  const { data: counts, refetch: refetchCounts } = useGetOrderCountsQuery(user.id, polling);
+  const { currentData, isFetching, isLoading, isError, error, refetch } = useGetMyOrdersQuery(
     { accountId: user.id, statuses: tab.statuses, page },
-    { refetchOnMountOrArgChange: true },
+    { refetchOnMountOrArgChange: true, ...pollFirstPage },
   );
 
   // Adjusting state while rendering (instead of in effects): append each page that arrives.
@@ -81,8 +90,8 @@ export default function Orders() {
 
   return (
     <Screen scroll={false} padded={false}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 26, fontWeight: '700', color: colors.charcoal }}>
+      <View px={16} pt={16}>
+        <Text role="heading" fontSize={26} fontWeight="700" color="charcoal" text="left" style={{ fontFamily: serifFont }}>
           My orders
         </Text>
       </View>
@@ -98,53 +107,65 @@ export default function Orders() {
             const active = t.key === tab.key;
             const n = tabCount(counts, t.statuses);
             return (
-              <Pressable
-                key={t.key}
-                onPress={() => selectTab(t.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: active ? colors.accent : colors.charcoal20,
-                  backgroundColor: active ? colors.accent : colors.white,
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                }}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '600', color: active ? colors.white : colors.charcoal70 }}>{t.label}</Text>
-                {n !== null && (
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: active ? colors.white : colors.charcoal60 }}>{n}</Text>
-                )}
-              </Pressable>
+              <PressableScale key={t.key} onPress={() => selectTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+                <XStack
+                  items="center"
+                  gap={6}
+                  rounded={999}
+                  borderWidth={1}
+                  borderColor={active ? 'accent' : 'charcoal20'}
+                  bg={active ? 'accent' : 'white'}
+                  px={14}
+                  py={7}
+                >
+                  <Text fontSize={14} fontWeight="600" color={active ? 'white' : 'charcoal70'}>
+                    {t.label}
+                  </Text>
+                  {n !== null && (
+                    <Text fontSize={12} fontWeight="600" color={active ? 'white' : 'charcoal60'}>
+                      {n}
+                    </Text>
+                  )}
+                </XStack>
+              </PressableScale>
             );
           })}
         </ScrollView>
       </View>
 
       {firstLoad ? (
-        <View style={{ gap: 12, paddingHorizontal: 16 }}>
+        <YStack gap={12} px={16}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={170} radius={12} />
           ))}
-        </View>
+        </YStack>
       ) : error && orders.length === 0 ? (
-        <View style={{ paddingHorizontal: 16 }}>
+        <View px={16}>
           <ErrorBanner message={error.message ?? 'Something went wrong'} onRetry={() => void refetch()} />
         </View>
       ) : (
         <FlatList
           data={orders}
           keyExtractor={(o) => o.orderCode}
-          renderItem={({ item }) => <OrderCard order={item} />}
+          renderItem={({ item, index }) =>
+            index < 10 ? (
+              <Animated.View entering={FadeInDown.duration(220).delay(index * 30)}>
+                <OrderCard order={item} />
+              </Animated.View>
+            ) : (
+              <OrderCard order={item} />
+            )
+          }
           contentContainerStyle={{ gap: 12, padding: 16, paddingTop: 4, flexGrow: 1 }}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           refreshing={pulling}
           onRefresh={refresh}
+          ListHeaderComponent={
+            page === 0 && isError && currentData !== undefined ? (
+              <StaleBanner show onRetry={() => void refetch()} />
+            ) : undefined
+          }
           ListEmptyComponent={
             <EmptyState
               icon={PackageOpen}
@@ -155,7 +176,7 @@ export default function Orders() {
           ListFooterComponent={
             orders.length > 0 ? (
               <View>
-                {error && <ErrorBanner message={error.message ?? 'Something went wrong'} onRetry={() => void refetch()} />}
+                {error && page > 0 && <ErrorBanner message={error.message ?? 'Something went wrong'} onRetry={() => void refetch()} />}
                 <LoadMore loading={isFetching && !pulling} hasMore={hasMore} onLoadMore={loadMore} />
               </View>
             ) : undefined

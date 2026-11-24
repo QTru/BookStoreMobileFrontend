@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import BookCover from '@/components/common/BookCover/BookCover';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { formatCurrency } from '@/utils/formatCurrency';
 import type { OrderSummary } from '@/types/order.types';
 import { colors } from '@/styles/colors';
@@ -14,46 +15,58 @@ export default function OrderCard({ order }: { order: OrderSummary }) {
   const more = order.itemCount - order.previews.length;
   const books = order.totalQuantity === 1 ? '1 book' : `${order.totalQuantity} books`;
   return (
-    <Pressable
+    <PressableScale
       onPress={() => router.push(`/orders/${order.orderCode}` as never)}
       accessibilityRole="link"
       accessibilityLabel={`Order ${order.orderCode}`}
-      style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14, gap: 12 }}
+      pressedScale={0.98}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexShrink: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.charcoal }}>{order.orderCode}</Text>
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Placed {formatDate(order.createdAt)}</Text>
-        </View>
-        <OrderStatusBadge status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
-      </View>
+      <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14} gap={12}>
+        <XStack items="flex-start" justify="space-between" gap={8}>
+          <YStack shrink={1}>
+            <Text fontSize={15} fontWeight="600" color="charcoal" text="left">
+              {order.orderCode}
+            </Text>
+            <Text fontSize={12} color="charcoal60" text="left">
+              Placed {formatDate(order.createdAt)}
+            </Text>
+          </YStack>
+          <OrderStatusBadge status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
+        </XStack>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {order.previews.map((item, i) => (
-            <BookCover key={i} src={item.coverImageUrl} title={item.title} iconSize={16} style={{ width: 44, borderRadius: 4 }} />
-          ))}
-          {more > 0 && (
-            <View style={{ width: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 4, backgroundColor: colors.charcoal10 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal60 }}>+{more}</Text>
-            </View>
-          )}
-        </View>
-        <Text numberOfLines={2} style={{ flex: 1, fontSize: 13, color: colors.charcoal70 }}>
-          {order.previews.map((p) => p.title).join(' · ')}
-        </Text>
-      </View>
+        <XStack items="center" gap={12}>
+          <XStack gap={8}>
+            {order.previews.map((item, i) => (
+              <BookCover key={i} src={item.coverImageUrl} title={item.title} iconSize={16} style={{ width: 44, borderRadius: 4 }} />
+            ))}
+            {more > 0 && (
+              <View w={44} items="center" justify="center" rounded={4} bg="charcoal10">
+                <Text fontSize={12} fontWeight="600" color="charcoal60">
+                  +{more}
+                </Text>
+              </View>
+            )}
+          </XStack>
+          <Text numberOfLines={2} flex={1} fontSize={13} color="charcoal70" text="left">
+            {order.previews.map((p) => p.title).join(' · ')}
+          </Text>
+        </XStack>
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 10 }}>
-        <View style={{ flex: 1 }}>
-          <DeliveryProgress status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
-        </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{books}</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.accent }}>{formatCurrency(order.total)}</Text>
-        </View>
-        <ChevronRight size={18} color={colors.charcoal50} />
-      </View>
-    </Pressable>
+        <XStack items="flex-end" gap={12} borderTopWidth={1} borderColor="charcoal10" pt={10}>
+          <View flex={1}>
+            <DeliveryProgress status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
+          </View>
+          <YStack items="flex-end">
+            <Text fontSize={12} color="charcoal60">
+              {books}
+            </Text>
+            <Text fontSize={16} fontWeight="700" color="accent">
+              {formatCurrency(order.total)}
+            </Text>
+          </YStack>
+          <ChevronRight size={18} color={colors.charcoal50} />
+        </XStack>
+      </YStack>
+    </PressableScale>
   );
 }

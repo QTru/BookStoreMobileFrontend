@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Clock, CreditCard, RotateCcw, XCircle } from 'lucide-react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import CancelUnpaidOrderButton from '@/features/checkout/components/CancelUnpaidOrderButton/CancelUnpaidOrderButton';
 import { formatClock, formatRemaining, usePaymentCountdown } from '@/features/checkout/hooks/usePaymentCountdown';
@@ -27,23 +27,23 @@ export default function OrderActions({ code, status, paymentDueAt }: OrderAction
   if (!awaitingPayment && !canCancelLater && !canReturn) return null;
 
   return (
-    <View style={{ gap: 8 }}>
+    <YStack gap={8}>
       {awaitingPayment &&
         (remaining > 0 ? (
           <>
             <Button fullWidth onPress={() => router.push(`/checkout/pay/${code}` as never)} icon={<CreditCard size={16} color={colors.white} />}>
               Pay now
             </Button>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <XStack items="center" justify="center" gap={6}>
               <Clock size={12} color={colors.charcoal60} />
-              <Text style={{ flexShrink: 1, fontSize: 12, color: colors.charcoal60, textAlign: 'center' }}>
+              <Text shrink={1} fontSize={12} color="charcoal60" text="center">
                 Pay by {formatClock(paymentDueAt)} ({formatRemaining(remaining)} left), or the order is cancelled.
               </Text>
-            </View>
+            </XStack>
             <CancelUnpaidOrderButton code={code} />
           </>
         ) : (
-          <Text style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, textAlign: 'center', fontSize: 12, color: colors.red700 }}>
+          <Text rounded={6} bg="red50" p={12} text="center" fontSize={12} color="red700">
             The time to pay has run out: this order is being cancelled.
           </Text>
         ))}
@@ -58,10 +58,10 @@ export default function OrderActions({ code, status, paymentDueAt }: OrderAction
         </Button>
       )}
       {(canCancelLater || canReturn) && (
-        <Text style={{ textAlign: 'center', fontSize: 12, color: colors.charcoal50 }}>
+        <Text text="center" fontSize={12} color="charcoal50">
           Cancelling and returns are coming soon
         </Text>
       )}
-    </View>
+    </YStack>
   );
 }
