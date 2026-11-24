@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Pressable } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { CornerDownRight, Pencil, Plus, Tags } from 'lucide-react-native';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { ADMIN_POLL_MS } from '@/config/env';
+import { usePolling } from '@/hooks/usePolling';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
 import SelectField from '@/components/common/SelectField/SelectField';
@@ -42,10 +48,13 @@ const SORT_OPTIONS = [
 export default function AdminCategories() {
   const dispatch = useAppDispatch();
   const { values, update } = useListParams({ q: '', usage: '', sort: '' });
-  const { data, isLoading, isFetching, error, refetch } = useGetAdminCategoriesQuery({
-    q: values.q,
-    usage: values.usage as Usage,
-  });
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetAdminCategoriesQuery(
+    {
+      q: values.q,
+      usage: values.usage as Usage,
+    },
+    usePolling(ADMIN_POLL_MS),
+  );
   const [deleteCategory] = useDeleteCategoryMutation();
   const confirm = useConfirm();
   const [editing, setEditing] = useState<AdminCategory | 'new' | null>(null);
@@ -76,52 +85,68 @@ export default function AdminCategories() {
     : undefined;
   const flat = sort.length > 0 || !!values.q;
 
-  const renderItem = (c: AdminCategory) => {
+  const renderItem = (c: AdminCategory, index: number) => {
     const sub = !!c.parentId && !flat;
     return (
-      <AdminCard style={sub ? { marginLeft: 20 } : undefined}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {sub && <CornerDownRight size={14} color={colors.charcoal50} />}
-            <Text style={{ flexShrink: 1, fontSize: 15, fontWeight: c.parentId ? '400' : '700', color: colors.charcoal }}>
-              {c.name}
+      <Animated.View entering={index < 10 ? FadeInDown.duration(220) : undefined}>
+        <AdminCard style={sub ? { marginLeft: 20 } : undefined}>
+          <YStack flex={1} gap={2}>
+            <XStack items="center" gap={6}>
+              {sub && <CornerDownRight size={14} color={colors.charcoal50} />}
+              <Text shrink={1} fontSize={15} fontWeight={c.parentId ? '400' : '700'} color="charcoal" text="left">
+                {c.name}
+              </Text>
+              {c.parentId && flat && (
+                <Text fontSize={12} color="charcoal50">
+                  in {c.parentName}
+                </Text>
+              )}
+            </XStack>
+            <Text fontSize={12} color="charcoal60" text="left">
+              {c.slug}
             </Text>
-            {c.parentId && flat && <Text style={{ fontSize: 12, color: colors.charcoal50 }}>in {c.parentName}</Text>}
-          </View>
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{c.slug}</Text>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {c.bookCount > 0 ? (
-              <Pressable onPress={() => router.push(`/admin/products?categoryIds=${c.id}`)} hitSlop={6}>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.forest }}>{c.bookCount} books</Text>
-              </Pressable>
-            ) : (
-              <Text style={{ fontSize: 12, color: colors.charcoal50 }}>0 books</Text>
+            <XStack gap={12}>
+              {c.bookCount > 0 ? (
+                <Pressable onPress={() => router.push(`/admin/products?categoryIds=${c.id}`)} hitSlop={6}>
+                  <Text fontSize={12} fontWeight="700" color="forest">
+                    {c.bookCount} books
+                  </Text>
+                </Pressable>
+              ) : (
+                <Text fontSize={12} color="charcoal50">
+                  0 books
+                </Text>
+              )}
+              {!c.parentId && (
+                <Text fontSize={12} color="charcoal60">
+                  {c.childCount} sub-categories
+                </Text>
+              )}
+            </XStack>
+            {!c.deletable && c.blockedReasons.length > 0 && (
+              <Text fontSize={11} color="charcoal50" text="left">
+                Cannot delete: {c.blockedReasons.join('; ')}.
+              </Text>
             )}
-            {!c.parentId && (
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{c.childCount} sub-categories</Text>
-            )}
-          </View>
-          {!c.deletable && c.blockedReasons.length > 0 && (
-            <Text style={{ fontSize: 11, color: colors.charcoal50 }}>Cannot delete: {c.blockedReasons.join('; ')}.</Text>
-          )}
-        </View>
-        <Pressable
-          onPress={() => setEditing(c)}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${c.name}`}
-          hitSlop={8}
-          style={{ padding: 6 }}
-        >
-          <Pencil size={18} color={colors.charcoal60} />
-        </Pressable>
-        <DeleteButton
-          compact
-          deletable={c.deletable}
-          reasons={c.blockedReasons}
-          label={`Delete ${c.name}`}
-          onDelete={() => askDelete(c)}
-        />
-      </AdminCard>
+          </YStack>
+          <PressableScale
+            onPress={() => setEditing(c)}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${c.name}`}
+            hitSlop={8}
+            style={{ padding: 6 }}
+          >
+            <Pencil size={18} color={colors.charcoal60} />
+          </PressableScale>
+          <DeleteButton
+            compact
+            deletable={c.deletable}
+            reasons={c.blockedReasons}
+            label={`Delete ${c.name}`}
+            onDelete={() => askDelete(c)}
+          />
+        </AdminCard>
+      </Animated.View>
     );
   };
 
@@ -133,14 +158,15 @@ export default function AdminCategories() {
         keyExtractor={(c) => c.id}
         loading={isLoading}
         fetching={isFetching && !isLoading}
-        error={error ? toQueryError(error as QueryError)?.message : null}
+        error={error && data === undefined ? toQueryError(error as QueryError)?.message : null}
         onRetry={() => void refetch()}
         onRefresh={() => refetch()}
         skeletonHeight={80}
         empty={{ title: 'No category matches these filters.', icon: Tags }}
         fab={{ label: 'Add category', onPress: () => setEditing('new'), icon: <Plus size={18} color={colors.white} /> }}
         header={
-          <View style={{ gap: 12 }}>
+          <YStack gap={12}>
+            <StaleBanner show={isError && data !== undefined} onRetry={() => void refetch()} />
             <AdminPageHeader description="Two levels: top-level categories and their sub-categories. A category can be deleted once it has no books and no sub-categories." />
             <ListControls
               search={{
@@ -162,11 +188,11 @@ export default function AdminCategories() {
               }
             />
             {data && (
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+              <Text fontSize={12} color="charcoal60" text="left">
                 {data.length} {data.length === 1 ? 'category' : 'categories'}
               </Text>
             )}
-          </View>
+          </YStack>
         }
       />
       <CategoryDialog editing={editing} categories={data ?? []} onClose={() => setEditing(null)} />
@@ -253,9 +279,9 @@ function CategoryForm({
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       {banner && (
-        <Text accessibilityRole="alert" style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 13, color: colors.red700 }}>
+        <Text role="alert" rounded={6} bg="red50" p={12} fontSize={13} color="red700" text="left">
           {banner}
         </Text>
       )}
@@ -298,14 +324,14 @@ function CategoryForm({
         error={errors.parentId}
         hint={lockedTopLevel ? 'It has sub-categories, so it stays top-level.' : 'Two levels at most.'}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+      <XStack justify="flex-end" gap={8}>
         <Button variant="outline" onPress={onClose}>
           Cancel
         </Button>
         <Button onPress={() => void submit()} loading={creating || saving}>
           {category ? 'Save' : 'Add category'}
         </Button>
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }
