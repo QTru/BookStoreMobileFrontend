@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { Download } from 'lucide-react-native';
+import { Text, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import Modal from '@/components/common/Modal/Modal';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -80,18 +80,21 @@ export default function DownloadButton({ item }: { item: LibraryItem }) {
         {label}
       </Button>
       <Modal open={asking} title="Download this book?" onClose={() => !busy && setAsking(false)}>
-        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.charcoal70 }}>
-          Once you download <Text style={{ fontWeight: '700' }}>{item.title}</Text>, it can no longer be refunded. You can
-          still read it online as often as you like.
+        <Text fontSize={14} lineHeight={20} color="charcoal70" text="left">
+          Once you download{' '}
+          <Text fontWeight="700" color="charcoal70">
+            {item.title}
+          </Text>
+          , it can no longer be refunded. You can still read it online as often as you like.
         </Text>
-        <View style={{ marginTop: 20, gap: 8 }}>
+        <YStack mt={20} gap={8}>
           <Button fullWidth loading={busy} disabled={busy} onPress={() => void run()}>
             {busy ? label : 'Download anyway'}
           </Button>
           <Button fullWidth variant="outline" disabled={busy} onPress={() => setAsking(false)}>
             Cancel
           </Button>
-        </View>
+        </YStack>
       </Modal>
     </>
   );

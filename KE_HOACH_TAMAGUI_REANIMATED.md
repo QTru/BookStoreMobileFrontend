@@ -80,7 +80,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [ ] P21 `refactor(checkout)` — CheckoutPay: polling trạng thái thanh toán + đếm ngược.
 - [x] P22 `refactor(orders)` — Orders (polling, cuộn vô hạn).
 - [x] P23 `refactor(orders)` — OrderDetail.
-- [ ] P24 `refactor(library)` — Library, DownloadButton.
+- [x] P24 `refactor(library)` — Library, DownloadButton.
 - [ ] P25 `feat(reader)` — Reader + Sample + `useReadingSession` (READ).
 
 **Admin (không export)**
