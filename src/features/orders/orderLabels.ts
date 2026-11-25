@@ -10,6 +10,9 @@ export const ORDER_STATUS: Record<OrderStatus, { label: string; badge: string; b
   CANCELLED: { label: 'Cancelled', badge: 'bg-charcoal/10 text-charcoal/70', bg: colors.charcoal10, fg: colors.charcoal70 },
 };
 
+/** An order in one of these states no longer changes, so the detail screen stops polling. */
+export const isFinalOrderStatus = (status: OrderStatus) => status === 'COMPLETED' || status === 'CANCELLED';
+
 /** Filter tabs on the orders page; "processing" covers both CONFIRMED and PROCESSING. */
 export const ORDER_TABS: { key: string; label: string; statuses: OrderStatus[] }[] = [
   { key: 'all', label: 'All', statuses: [] },

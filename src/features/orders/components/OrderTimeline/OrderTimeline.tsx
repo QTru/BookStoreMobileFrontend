@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import type { OrderDetail } from '@/types/order.types';
 import { colors } from '@/styles/colors';
 import { formatDateTime } from '../../orderLabels';
@@ -39,52 +39,45 @@ export default function OrderTimeline({ order }: { order: OrderDetail }) {
   const shown = order.shippingAddress ? steps : steps.filter((s) => s.label !== 'Shipped');
 
   return (
-    <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}>
+    <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14}>
       {shown.map((step, i) => {
         const cancelled = step.label === 'Cancelled';
         const last = i === shown.length - 1;
         return (
-          <View key={step.label} style={{ flexDirection: 'row', gap: 12, paddingBottom: last ? 0 : 20 }}>
+          <XStack key={step.label} position="relative" gap={12} pb={last ? 0 : 20}>
             {!last && (
-              <View
-                style={{
-                  position: 'absolute',
-                  left: 11,
-                  top: 24,
-                  bottom: 0,
-                  width: 2,
-                  backgroundColor: shown[i + 1]!.done ? colors.forest : colors.charcoal20,
-                }}
-              />
+              <View position="absolute" l={11} t={24} b={0} w={2} bg={shown[i + 1]!.done ? 'forest' : 'charcoal20'} />
             )}
             <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: cancelled ? colors.charcoal70 : step.done ? colors.forest : colors.white,
-                borderWidth: step.done ? 0 : 2,
-                borderColor: colors.charcoal20,
-              }}
+              w={24}
+              h={24}
+              rounded={12}
+              items="center"
+              justify="center"
+              bg={cancelled ? 'charcoal70' : step.done ? 'forest' : 'white'}
+              borderWidth={step.done ? 0 : 2}
+              borderColor="charcoal20"
             >
-              {cancelled ? (
-                <X size={14} color={colors.white} />
-              ) : (
-                step.done && <Check size={14} color={colors.paper} />
-              )}
+              {cancelled ? <X size={14} color={colors.white} /> : step.done && <Check size={14} color={colors.paper} />}
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: step.done ? colors.charcoal : colors.charcoal50 }}>
+            <View flex={1}>
+              <Text fontSize={14} fontWeight="600" color={step.done ? 'charcoal' : 'charcoal50'} text="left">
                 {step.label}
               </Text>
-              {step.at && <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{formatDateTime(step.at)}</Text>}
-              {step.note && <Text style={{ fontSize: 12, color: colors.charcoal70 }}>{step.note}</Text>}
+              {step.at && (
+                <Text fontSize={12} color="charcoal60" text="left">
+                  {formatDateTime(step.at)}
+                </Text>
+              )}
+              {step.note && (
+                <Text fontSize={12} color="charcoal70" text="left">
+                  {step.note}
+                </Text>
+              )}
             </View>
-          </View>
+          </XStack>
         );
       })}
-    </View>
+    </YStack>
   );
 }

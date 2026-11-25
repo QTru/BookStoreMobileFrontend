@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
 import { CheckCircle2, Package, Truck } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import type { OrderLine, OrderShipment } from '@/types/order.types';
 import { colors } from '@/styles/colors';
 import { SHIPMENT_STATUS, formatDate } from '../../orderLabels';
@@ -17,27 +17,33 @@ interface ItemGroupProps {
 /** A titled block of order lines (one package, the digital items, or the lines of a cancelled order). */
 export function ItemGroup({ icon, title, meta, badge, items }: ItemGroupProps) {
   return (
-    <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <View style={{ marginTop: 2 }}>{icon}</View>
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '600', color: colors.charcoal }}>
+    <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14}>
+      <XStack items="flex-start" justify="space-between" gap={8}>
+        <XStack flex={1} items="flex-start" gap={8}>
+          <View mt={2}>{icon}</View>
+          <View flex={1}>
+            <Text role="heading" fontSize={15} fontWeight="600" color="charcoal" text="left">
               {title}
             </Text>
-            {typeof meta === 'string' ? <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{meta}</Text> : meta}
+            {typeof meta === 'string' ? (
+              <Text fontSize={12} color="charcoal60" text="left">
+                {meta}
+              </Text>
+            ) : (
+              meta
+            )}
           </View>
-        </View>
+        </XStack>
         {badge}
-      </View>
-      <View style={{ marginTop: 4 }}>
+      </XStack>
+      <View mt={4}>
         {items.map((item, i) => (
-          <View key={item.id} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.charcoal10 }}>
+          <View key={item.id} borderTopWidth={i === 0 ? 0 : 1} borderColor="charcoal10">
             <OrderItemRow item={item} />
           </View>
         ))}
       </View>
-    </View>
+    </YStack>
   );
 }
 
@@ -72,8 +78,10 @@ export default function ShipmentGroup({ shipment, index, count, items }: Shipmen
       title={count > 1 ? `Package ${index} of ${count}` : 'Package'}
       meta={meta || 'Not handed to a carrier yet'}
       badge={
-        <View style={{ borderRadius: 999, backgroundColor: badge.bg, paddingHorizontal: 10, paddingVertical: 2 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: badge.fg }}>{SHIPMENT_STATUS[shipment.status]}</Text>
+        <View rounded={999} bg={badge.bg as never} px={10} py={2}>
+          <Text fontSize={12} fontWeight="600" color={badge.fg as never}>
+            {SHIPMENT_STATUS[shipment.status]}
+          </Text>
         </View>
       }
       items={items}

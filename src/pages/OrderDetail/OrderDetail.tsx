@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, CircleCheck, PackageX, X } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/features/auth/authSlice';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { useGetMyOrderQuery } from '@/features/orders/services/orderApi';
-import { PAYMENT_METHOD, PAYMENT_STATUS, formatDate, formatDateTime } from '@/features/orders/orderLabels';
+import { PAYMENT_METHOD, PAYMENT_STATUS, formatDate, formatDateTime, isFinalOrderStatus } from '@/features/orders/orderLabels';
 import OrderStatusBadge from '@/features/orders/components/OrderStatusBadge/OrderStatusBadge';
 import DeliveryProgress from '@/features/orders/components/DeliveryProgress/DeliveryProgress';
 import OrderTimeline from '@/features/orders/components/OrderTimeline/OrderTimeline';
@@ -16,36 +18,41 @@ import Screen from '@/components/common/Screen/Screen';
 import Button from '@/components/common/Button/Button';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { usePolling } from '@/hooks/usePolling';
+import { ORDERS_POLL_MS } from '@/config/env';
 import type { OrderDetail as Order } from '@/types/order.types';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}>
-      <Text accessibilityRole="header" style={{ marginBottom: 8, fontSize: 15, fontWeight: '600', color: colors.charcoal }}>
+    <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14}>
+      <Text role="heading" mb={8} fontSize={15} fontWeight="600" color="charcoal" text="left">
         {title}
       </Text>
       {children}
-    </View>
+    </YStack>
   );
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View
-      style={[
-        { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-        strong && { borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 8, marginTop: 4 },
-      ]}
+    <XStack
+      justify="space-between"
+      gap={12}
+      borderTopWidth={strong ? 1 : 0}
+      borderColor="charcoal10"
+      pt={strong ? 8 : 0}
+      mt={strong ? 4 : 0}
     >
-      <Text style={{ fontSize: strong ? 16 : 14, fontWeight: strong ? '700' : '400', color: strong ? colors.charcoal : colors.charcoal60 }}>
+      <Text fontSize={strong ? 16 : 14} fontWeight={strong ? '700' : '400'} color={strong ? 'charcoal' : 'charcoal60'}>
         {label}
       </Text>
-      <Text style={{ fontSize: strong ? 16 : 14, fontWeight: strong ? '700' : '400', color: strong ? colors.accent : colors.charcoal }}>
+      <Text fontSize={strong ? 16 : 14} fontWeight={strong ? '700' : '400'} color={strong ? 'accent' : 'charcoal'}>
         {value}
       </Text>
-    </View>
+    </XStack>
   );
 }
 
@@ -59,21 +66,24 @@ function JustPlacedBanner({ status, order, onClose }: { status: 'placed' | 'paid
         : 'Payment received. We will confirm your order and prepare it for delivery.'
       : 'Thank you! Your order has been placed. We will confirm it shortly.';
   return (
-    <View
-      accessibilityRole="alert"
-      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 10, backgroundColor: colors.forest10, padding: 14 }}
-    >
-      <CircleCheck size={20} color={colors.forest} style={{ marginTop: 1 }} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.forest }}>
-          {status === 'paid' ? 'Payment successful' : 'Order placed'}
-        </Text>
-        <Text style={{ fontSize: 14, color: colors.forest }}>{message}</Text>
-      </View>
-      <Pressable onPress={onClose} accessibilityLabel="Dismiss" accessibilityRole="button" hitSlop={8}>
-        <X size={16} color={colors.forest} />
-      </Pressable>
-    </View>
+    <Animated.View entering={FadeIn.duration(250)}>
+      <XStack role="alert" items="flex-start" gap={12} rounded={10} bg="forest10" p={14}>
+        <View mt={1}>
+          <CircleCheck size={20} color={colors.forest} />
+        </View>
+        <View flex={1}>
+          <Text fontSize={14} fontWeight="600" color="forest" text="left">
+            {status === 'paid' ? 'Payment successful' : 'Order placed'}
+          </Text>
+          <Text fontSize={14} color="forest" text="left">
+            {message}
+          </Text>
+        </View>
+        <Pressable onPress={onClose} accessibilityLabel="Dismiss" accessibilityRole="button" hitSlop={8}>
+          <X size={16} color={colors.forest} />
+        </Pressable>
+      </XStack>
+    </Animated.View>
   );
 }
 
@@ -83,10 +93,14 @@ function BackLink() {
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/orders' as never))}
       accessibilityRole="link"
       hitSlop={8}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+      style={{ alignSelf: 'flex-start' }}
     >
-      <ArrowLeft size={16} color={colors.charcoal60} />
-      <Text style={{ fontSize: 14, color: colors.charcoal60 }}>My orders</Text>
+      <XStack items="center" gap={4}>
+        <ArrowLeft size={16} color={colors.charcoal60} />
+        <Text fontSize={14} color="charcoal60">
+          My orders
+        </Text>
+      </XStack>
     </Pressable>
   );
 }
@@ -102,7 +116,15 @@ export default function OrderDetail() {
     if (status) router.setParams({ status: undefined } as never);
   }, [status]);
   const user = useAppSelector(selectUser)!;
-  const { data: order, isLoading, isFetching, error, refetch } = useGetMyOrderQuery({ accountId: user.id, code });
+
+  // Poll while the order can still change; stop once it is completed or cancelled.
+  const [settled, setSettled] = useState(false);
+  const { data: order, isLoading, isFetching, isError, error, refetch } = useGetMyOrderQuery(
+    { accountId: user.id, code },
+    usePolling(settled ? 0 : ORDERS_POLL_MS),
+  );
+  const isSettled = !!order && isFinalOrderStatus(order.status);
+  if (isSettled !== settled) setSettled(isSettled);
 
   if (isLoading) {
     return (
@@ -114,7 +136,7 @@ export default function OrderDetail() {
       </Screen>
     );
   }
-  if (error || !order) {
+  if (!order) {
     const notFound = !!error && 'status' in error && error.status === 404;
     return (
       <Screen gap={12}>
@@ -133,18 +155,21 @@ export default function OrderDetail() {
   return (
     <Screen gap={16} onRefresh={() => void refetch()} refreshing={isFetching}>
       <BackLink />
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 24, fontWeight: '700', color: colors.charcoal }}>
+      <StaleBanner show={isError} onRetry={() => void refetch()} />
+      <YStack gap={4}>
+        <Text role="heading" fontSize={24} fontWeight="700" color="charcoal" text="left" style={{ fontFamily: serifFont }}>
           Order {order.orderCode}
         </Text>
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Placed {formatDateTime(order.createdAt)}</Text>
-        <View style={{ marginTop: 4, gap: 10 }}>
-          <View style={{ alignSelf: 'flex-start' }}>
+        <Text fontSize={14} color="charcoal60" text="left">
+          Placed {formatDateTime(order.createdAt)}
+        </Text>
+        <YStack mt={4} gap={10}>
+          <View self="flex-start">
             <OrderStatusBadge status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
           </View>
           <DeliveryProgress status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
-        </View>
-      </View>
+        </YStack>
+      </YStack>
       {justPlaced && <JustPlacedBanner status={justPlaced} order={order} onClose={() => setJustPlaced(null)} />}
 
       <OrderActions code={order.orderCode} status={order.status} paymentDueAt={order.paymentDueAt} />
@@ -152,7 +177,7 @@ export default function OrderDetail() {
       <OrderItems order={order} />
 
       <Panel title="Order summary">
-        <View style={{ gap: 6 }}>
+        <YStack gap={6}>
           <Row
             label={`Subtotal (${order.totalQuantity} ${order.totalQuantity === 1 ? 'book' : 'books'})`}
             value={formatCurrency(order.subtotal)}
@@ -160,19 +185,21 @@ export default function OrderDetail() {
           {order.voucherDiscount > 0 && <Row label="Voucher" value={`−${formatCurrency(order.voucherDiscount)}`} />}
           {address && <Row label="Shipping" value={order.shippingFee > 0 ? formatCurrency(order.shippingFee) : 'Free'} />}
           <Row label="Total" value={formatCurrency(order.total)} strong />
-        </View>
+        </YStack>
       </Panel>
 
       {order.payment && (
         <Panel title="Payment">
-          <Text style={{ fontSize: 14, color: colors.charcoal }}>
+          <Text fontSize={14} color="charcoal" text="left">
             {PAYMENT_METHOD[order.payment.method]}
-            {order.payment.provider && <Text style={{ color: colors.charcoal60 }}> · {order.payment.provider}</Text>}
+            {order.payment.provider && (
+              <Text color="charcoal60"> · {order.payment.provider}</Text>
+            )}
           </Text>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: order.payment.status === 'PAID' ? colors.forest : colors.charcoal60 }}>
+          <Text fontSize={14} fontWeight="600" color={order.payment.status === 'PAID' ? 'forest' : 'charcoal60'} text="left">
             {PAYMENT_STATUS[order.payment.status]}
             {order.payment.paidAt && (
-              <Text style={{ fontWeight: '400', color: colors.charcoal60 }}> · {formatDate(order.payment.paidAt)}</Text>
+              <Text fontWeight="400" color="charcoal60"> · {formatDate(order.payment.paidAt)}</Text>
             )}
           </Text>
         </Panel>
@@ -180,9 +207,13 @@ export default function OrderDetail() {
 
       {address && (
         <Panel title="Delivery address">
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{address.name}</Text>
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{address.phone}</Text>
-          <Text style={{ marginTop: 4, fontSize: 14, color: colors.charcoal70 }}>
+          <Text fontSize={14} fontWeight="600" color="charcoal" text="left">
+            {address.name}
+          </Text>
+          <Text fontSize={14} color="charcoal70" text="left">
+            {address.phone}
+          </Text>
+          <Text mt={4} fontSize={14} color="charcoal70" text="left">
             {address.addressLine}
             {'\n'}
             {[address.ward, address.district, address.province].filter(Boolean).join(', ')}
@@ -192,7 +223,9 @@ export default function OrderDetail() {
 
       {order.note && (
         <Panel title="Note">
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{order.note}</Text>
+          <Text fontSize={14} color="charcoal70" text="left">
+            {order.note}
+          </Text>
         </Panel>
       )}
     </Screen>

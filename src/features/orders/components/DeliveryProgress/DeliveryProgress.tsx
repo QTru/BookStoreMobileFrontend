@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
+import { Text, View, XStack } from 'tamagui';
 import type { OrderStatus } from '@/types/order.types';
-import { colors } from '@/styles/colors';
 
 interface DeliveryProgressProps {
   status: OrderStatus;
@@ -18,34 +17,34 @@ export default function DeliveryProgress({ status, itemCount, deliveredCount }: 
   const noun = itemCount === 1 ? 'item' : 'items';
   return (
     <View>
-      <Text style={{ fontSize: 12, color: colors.charcoal70 }}>
+      <Text fontSize={12} color="charcoal70" text="left">
         {all ? (
-          <Text style={{ fontWeight: '600', color: colors.forest }}>
+          <Text fontWeight="600" color="forest">
             {itemCount === 1 ? 'Item delivered' : `All ${itemCount} items delivered`}
           </Text>
         ) : (
           <>
             Delivered{' '}
-            <Text style={{ fontWeight: '600', color: colors.charcoal }}>
+            <Text fontWeight="600" color="charcoal">
               {deliveredCount}/{itemCount}
             </Text>{' '}
             {noun}
           </>
         )}
       </Text>
-      <View
-        style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}
-        accessibilityRole="progressbar"
-        accessibilityLabel="Items delivered"
-        accessibilityValue={{ min: 0, max: itemCount, now: deliveredCount }}
+      <XStack
+        gap={4}
+        mt={4}
+        role="progressbar"
+        aria-label="Items delivered"
+        aria-valuemin={0}
+        aria-valuemax={itemCount}
+        aria-valuenow={deliveredCount}
       >
         {Array.from({ length: itemCount }, (_, i) => (
-          <View
-            key={i}
-            style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < deliveredCount ? colors.forest : colors.charcoal10 }}
-          />
+          <View key={i} flex={1} h={6} rounded={3} bg={i < deliveredCount ? 'forest' : 'charcoal10'} />
         ))}
-      </View>
+      </XStack>
     </View>
   );
 }

@@ -1,6 +1,6 @@
-import { Text } from 'react-native';
 import { router } from 'expo-router';
 import { Ban, BookOpenCheck, PackageX } from 'lucide-react-native';
+import { Text } from 'tamagui';
 import ShipmentGroup, { ItemGroup } from '../ShipmentGroup/ShipmentGroup';
 import type { OrderDetail as Order } from '@/types/order.types';
 import { colors } from '@/styles/colors';
@@ -41,12 +41,13 @@ export default function OrderItems({ order }: { order: Order }) {
           title="Digital items"
           meta={
             digital[0]!.deliveryState === 'DELIVERED' ? (
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+              <Text fontSize={12} color="charcoal60" text="left">
                 Available in{' '}
                 <Text
                   onPress={() => router.push('/library' as never)}
-                  accessibilityRole="link"
-                  style={{ fontWeight: '600', color: colors.accent }}
+                  role="link"
+                  fontWeight="600"
+                  color="accent"
                 >
                   your library
                 </Text>
