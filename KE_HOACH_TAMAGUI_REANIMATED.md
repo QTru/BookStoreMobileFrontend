@@ -81,7 +81,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P22 `refactor(orders)` — Orders (polling, cuộn vô hạn).
 - [x] P23 `refactor(orders)` — OrderDetail.
 - [x] P24 `refactor(library)` — Library, DownloadButton.
-- [ ] P25 `feat(reader)` — Reader + Sample + `useReadingSession` (READ).
+- [x] P25 `feat(reader)` — Reader + Sample + `useReadingSession` (READ).
 
 **Admin (không export)**
 - [x] P26 `refactor(admin)` — gỡ export: xóa `ExportButton`, `download.ts`, các nút ở Dashboard/Orders/Products/StockReceiptDetail; bỏ phụ thuộc không còn dùng.

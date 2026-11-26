@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { File } from 'expo-file-system';
 import { ArrowLeft, BookX } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { useAppSelector } from '@/store/hooks';
 import { selectToken, selectUser } from '@/features/auth/authSlice';
 import Protected from '@/features/auth/components/Protected/Protected';
@@ -11,6 +13,7 @@ import { useGetLibraryQuery, useSaveReadingProgressMutation } from '@/features/l
 import { cacheName, fetchFile, libraryContentPath, samplePath, type FetchProgress } from '@/features/library/services/libraryFiles';
 import { formatFileSize } from '@/features/book-detail/bookDetailLabels';
 import { toApiError } from '@/services/api';
+import { useReadingSession } from '@/features/tracking';
 import Screen from '@/components/common/Screen/Screen';
 import Button from '@/components/common/Button/Button';
 import Badge from '@/components/common/Badge/Badge';
@@ -51,6 +54,7 @@ function ReaderContent({ mode }: { mode: 'library' | 'sample' }) {
   const [progress, setProgress] = useState<FetchProgress | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saveProgress] = useSaveReadingProgressMutation();
+  const noteReadingPage = useReadingSession(variantId, sample);
 
   const retry = () => {
     setError(null);
@@ -94,12 +98,13 @@ function ReaderContent({ mode }: { mode: 'library' | 'sample' }) {
   }, [sample, saveProgress, variantId]);
   const onPageChange = useCallback(
     (page: number, total: number) => {
+      noteReadingPage(page, total);
       latest.current = { page, total };
       if (saved.current === null) saved.current = page; // opening is not reading
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, SAVE_DELAY_MS);
     },
-    [flush],
+    [flush, noteReadingPage],
   );
   useEffect(() => flush, [flush]);
 
@@ -114,70 +119,58 @@ function ReaderContent({ mode }: { mode: 'library' | 'sample' }) {
 
   return (
     <Screen scroll={false} gap={12}>
-      <Pressable onPress={goBack} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
-        <ArrowLeft size={16} color={colors.charcoal60} />
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{backLabel}</Text>
+      <Pressable onPress={goBack} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+        <XStack items="center" gap={4}>
+          <ArrowLeft size={16} color={colors.charcoal60} />
+          <Text fontSize={14} color="charcoal60">
+            {backLabel}
+          </Text>
+        </XStack>
       </Pressable>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-        <Text
-          numberOfLines={2}
-          accessibilityRole="header"
-          style={{ flexShrink: 1, fontFamily: serifFont, fontSize: 22, fontWeight: '700', color: colors.charcoal }}
-        >
+      <XStack flexWrap="wrap" items="center" gap={10}>
+        <Text numberOfLines={2} role="heading" shrink={1} fontSize={22} fontWeight="700" color="charcoal" text="left" style={{ fontFamily: serifFont }}>
           {title}
         </Text>
         {sample && <Badge tone="accent">Free sample</Badge>}
-      </View>
+      </XStack>
       {sample && slug ? (
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+        <Text fontSize={14} color="charcoal70" text="left">
           Enjoying it?{' '}
-          <Text
-            onPress={() => router.push(`/books/${slug}` as never)}
-            style={{ fontWeight: '700', color: colors.accent }}
-          >
+          <Text onPress={() => router.push(`/books/${slug}` as never)} fontWeight="700" color="accent">
             Get the full book
           </Text>
         </Text>
       ) : null}
 
-      <View style={{ flex: 1 }}>
+      <View flex={1}>
         {error ? (
-          <View
-            style={{
-              alignItems: 'center',
-              gap: 12,
-              paddingHorizontal: 16,
-              paddingVertical: 40,
-              borderRadius: 8,
-              backgroundColor: colors.white,
-              borderWidth: 1,
-              borderColor: colors.charcoal10,
-            }}
-          >
-            <BookX size={40} color={colors.charcoal20} />
-            <Text accessibilityRole="alert" style={{ fontWeight: '600', textAlign: 'center', color: colors.charcoal }}>
-              {error}
-            </Text>
-            <View style={{ gap: 8, alignSelf: 'stretch' }}>
-              <Button fullWidth onPress={retry}>
-                Try again
-              </Button>
-              <Button fullWidth variant="outline" onPress={goBack}>
-                {backLabel}
-              </Button>
-            </View>
-          </View>
+          <Animated.View entering={FadeIn.duration(200)}>
+            <YStack items="center" gap={12} px={16} py={40} rounded={8} bg="white" borderWidth={1} borderColor="charcoal10">
+              <BookX size={40} color={colors.charcoal20} />
+              <Text role="alert" fontWeight="600" text="center" color="charcoal">
+                {error}
+              </Text>
+              <YStack gap={8} self="stretch">
+                <Button fullWidth onPress={retry}>
+                  Try again
+                </Button>
+                <Button fullWidth variant="outline" onPress={goBack}>
+                  {backLabel}
+                </Button>
+              </YStack>
+            </YStack>
+          </Animated.View>
         ) : file === null || waitingForLibrary ? (
-          <View style={{ gap: 10 }} accessibilityLabel="Loading the book">
+          <YStack gap={10} aria-label="Loading the book">
             <Skeleton height={280} radius={8} />
-            <Text style={{ textAlign: 'center', fontSize: 13, color: colors.charcoal60 }}>
+            <Text text="center" fontSize={13} color="charcoal60">
               {progress
                 ? progress.totalBytes > 0
                   ? `Loading ${Math.round((progress.bytesWritten / progress.totalBytes) * 100)}%`
                   : `Loading ${formatFileSize(progress.bytesWritten)}`
                 : 'Loading the book…'}
             </Text>
-          </View>
+          </YStack>
         ) : (
           <PdfReader
             file={file}

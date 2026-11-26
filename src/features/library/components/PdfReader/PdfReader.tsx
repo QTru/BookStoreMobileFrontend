@@ -1,9 +1,11 @@
 import { useCallback, type ComponentType, type Ref, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, TextInput } from 'react-native';
 import { WebView as NativeWebView, type WebView as WebViewHandle, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import type { File } from 'expo-file-system';
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { PDF_VIEWER_HTML } from './pdfViewerHtml';
 
@@ -23,25 +25,11 @@ interface PdfReaderProps {
 
 function IconButton({ onPress, disabled, label, children }: { onPress: () => void; disabled?: boolean; label: string; children: React.ReactNode }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      disabled={disabled}
-      style={{
-        width: 40,
-        height: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 6,
-        borderWidth: 1,
-        borderColor: colors.charcoal20,
-        backgroundColor: colors.white,
-        opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      {children}
-    </Pressable>
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}>
+      <View w={40} h={40} items="center" justify="center" rounded={6} borderWidth={1} borderColor="charcoal20" bg="white" opacity={disabled ? 0.4 : 1}>
+        {children}
+      </View>
+    </PressableScale>
   );
 }
 
@@ -132,25 +120,12 @@ export default function PdfReader({ file, initialPage = 1, onPageChange }: PdfRe
 
   const ready = total > 0;
   return (
-    <View style={{ flex: 1, gap: 8 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          padding: 8,
-          borderRadius: 8,
-          backgroundColor: colors.white,
-          borderWidth: 1,
-          borderColor: colors.charcoal10,
-        }}
-      >
+    <YStack flex={1} gap={8}>
+      <XStack flexWrap="wrap" items="center" justify="center" gap={8} p={8} rounded={8} bg="white" borderWidth={1} borderColor="charcoal10">
         <IconButton label="Previous page" onPress={() => goTo(page - 1)} disabled={!ready || page <= 1}>
           <ChevronLeft size={18} color={colors.charcoal} />
         </IconButton>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <XStack items="center" gap={6}>
           <TextInput
             accessibilityLabel="Page"
             value={pageText}
@@ -175,16 +150,16 @@ export default function PdfReader({ file, initialPage = 1, onPageChange }: PdfRe
               color: colors.charcoal,
             }}
           />
-          <Text style={{ color: colors.charcoal60 }}>/ {total || '…'}</Text>
-        </View>
+          <Text color="charcoal60">/ {total || '…'}</Text>
+        </XStack>
         <IconButton label="Next page" onPress={() => goTo(page + 1)} disabled={!ready || page >= total}>
           <ChevronRight size={18} color={colors.charcoal} />
         </IconButton>
-        <View style={{ width: 8 }} />
+        <View w={8} />
         <IconButton label="Zoom out" onPress={() => changeZoom(zoomIndex - 1)} disabled={!ready || zoomIndex === 0}>
           <ZoomOut size={18} color={colors.charcoal} />
         </IconButton>
-        <Text style={{ width: 44, textAlign: 'center', fontSize: 13, color: colors.charcoal70 }}>
+        <Text w={44} text="center" fontSize={13} color="charcoal70">
           {Math.round(ZOOMS[zoomIndex]! * 100)}%
         </Text>
         <IconButton
@@ -194,9 +169,9 @@ export default function PdfReader({ file, initialPage = 1, onPageChange }: PdfRe
         >
           <ZoomIn size={18} color={colors.charcoal} />
         </IconButton>
-      </View>
+      </XStack>
 
-      <View style={{ flex: 1, minHeight: 360, overflow: 'hidden', borderRadius: 8, backgroundColor: colors.charcoal10 }}>
+      <View flex={1} minH={360} overflow="hidden" rounded={8} bg="charcoal10">
         <WebView
           ref={web}
           source={{ html: PDF_VIEWER_HTML }}
@@ -208,11 +183,11 @@ export default function PdfReader({ file, initialPage = 1, onPageChange }: PdfRe
           style={{ flex: 1, backgroundColor: 'transparent' }}
         />
         {(!ready || drawing) && (
-          <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 10, padding: 6, borderRadius: 16, backgroundColor: colors.white }}>
+          <View pointerEvents="none" position="absolute" t={10} r={10} p={6} rounded={16} bg="white">
             <ActivityIndicator size="small" color={colors.accent} />
           </View>
         )}
       </View>
-    </View>
+    </YStack>
   );
 }
