@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import FormField from '@/components/common/FormField/FormField';
 import Modal from '@/components/common/Modal/Modal';
@@ -11,7 +11,6 @@ import { hasErrors, validateSupplier, type SupplierField } from '@/features/admi
 import { useCreateSupplierMutation, useUpdateSupplierMutation } from '@/features/admin/services/adminApi';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
-import { colors } from '@/styles/colors';
 import type { AdminSupplier, SupplierInput, SupplierStatus, SupplierType } from '@/types/admin.types';
 
 const FIELDS = ['name', 'type', 'taxCode', 'contactName', 'phone', 'email', 'address', 'status'] as const;
@@ -106,12 +105,9 @@ function SupplierForm({
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       {banner && (
-        <Text
-          accessibilityRole="alert"
-          style={{ borderRadius: 8, backgroundColor: colors.red50, padding: 12, fontSize: 14, color: colors.red700 }}
-        >
+        <Text role="alert" rounded={8} bg="red50" p={12} fontSize={14} color="red700" text="left">
           {banner}
         </Text>
       )}
@@ -152,22 +148,19 @@ function SupplierForm({
         hint={form.status === 'INACTIVE' ? 'Not offered for new receipts.' : 'Offered when receiving stock.'}
       />
       {supplier && form.status === 'INACTIVE' && supplier.draftCount > 0 && (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ borderRadius: 8, backgroundColor: colors.amber400 + '33', padding: 12, fontSize: 14, color: '#92400e' }}
-        >
+        <Text role="status" rounded={8} bg="amber50" p={12} fontSize={14} color="amber700" text="left">
           {supplier.draftCount} draft {supplier.draftCount === 1 ? 'receipt' : 'receipts'} of this supplier cannot be
           confirmed until it is active again.
         </Text>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+      <XStack gap={8} justify="flex-end">
         <Button variant="outline" onPress={onClose}>
           Cancel
         </Button>
         <Button onPress={() => void submit()} loading={creating || saving}>
           {supplier ? 'Save' : 'Add supplier'}
         </Button>
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }
