@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { XStack, YStack } from 'tamagui';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
 import Button from '@/components/common/Button/Button';
@@ -46,7 +46,7 @@ function NameForm({ label, onClose, create }: { label: string; onClose: () => vo
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       <FormField
         label={label}
         value={name}
@@ -60,14 +60,14 @@ function NameForm({ label, onClose, create }: { label: string; onClose: () => vo
         }}
         error={error}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+      <XStack justify="flex-end" gap={8}>
         <Button variant="outline" onPress={onClose} disabled={busy}>
           Cancel
         </Button>
         <Button onPress={() => void submit()} loading={busy}>
           Add
         </Button>
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }

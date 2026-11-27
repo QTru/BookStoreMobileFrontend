@@ -61,6 +61,7 @@ export default function AdminLayout() {
           headerTintColor: colors.charcoal,
           headerTitleStyle: { fontFamily: serifFont, fontWeight: '700', color: colors.charcoal },
           headerShadowVisible: false,
+          animation: 'slide_from_right',
           headerRight: () => <MenuButton />,
           contentStyle: { backgroundColor: colors.paper },
         })}

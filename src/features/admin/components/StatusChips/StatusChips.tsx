@@ -1,5 +1,7 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from 'tamagui';
 import { Check } from 'lucide-react-native';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 
 export interface StatusChipOption<V extends string> {
@@ -12,10 +14,11 @@ export interface StatusChipOption<V extends string> {
 function Chip({ active, label, count, onPress }: { active: boolean; label: string; count?: number; onPress: () => void }) {
   const fg = active ? colors.paper : colors.charcoal70;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      pressedScale={0.95}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -29,22 +32,15 @@ function Chip({ active, label, count, onPress }: { active: boolean; label: strin
       }}
     >
       {active && <Check size={14} color={fg} />}
-      <Text style={{ fontSize: 14, fontWeight: '600', color: fg }}>{label}</Text>
+      <Text fontSize={14} fontWeight="600" color={fg as never}>
+        {label}
+      </Text>
       {count !== undefined && (
-        <Text
-          style={{
-            fontSize: 12,
-            color: fg,
-            borderRadius: 999,
-            paddingHorizontal: 6,
-            overflow: 'hidden',
-            backgroundColor: active ? 'rgba(250,248,245,0.2)' : colors.charcoal10,
-          }}
-        >
+        <Text fontSize={12} color={fg as never} rounded={999} px={6} overflow="hidden" bg={(active ? 'rgba(250,248,245,0.2)' : 'charcoal10') as never}>
           {count}
         </Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

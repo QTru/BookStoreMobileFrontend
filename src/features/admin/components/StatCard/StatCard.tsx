@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react-native';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 
 /** Change against the previous period: null when there is nothing to compare with. */
@@ -11,18 +12,26 @@ function change(current: number, previous: number): number | null {
 
 function Delta({ current, previous }: { current: number; previous: number }) {
   const pct = change(current, previous);
-  if (pct === null) return <Text style={{ marginTop: 4, fontSize: 12, color: colors.charcoal50 }}>New · none before</Text>;
+  if (pct === null) return (
+      <Text mt={4} fontSize={12} color="charcoal50">
+        New · none before
+      </Text>
+    );
   // one decimal for small changes, whole numbers for big ones
   const rounded = Math.abs(pct) >= 100 ? Math.round(pct) : Math.round(pct * 10) / 10;
   const Icon = rounded > 0 ? ArrowUpRight : rounded < 0 ? ArrowDownRight : Minus;
   const tone = rounded > 0 ? colors.forest : rounded < 0 ? colors.red600 : colors.charcoal50;
   return (
-    <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+    <XStack mt={4} items="center" gap={2}>
       <Icon size={14} color={tone} />
-      <Text style={{ fontSize: 12, fontWeight: '600', color: tone }}>
-        {Math.abs(rounded).toLocaleString('en')}%<Text style={{ fontWeight: '400', color: colors.charcoal50 }}> vs before</Text>
+      <Text fontSize={12} fontWeight="600" color={tone as never}>
+        {Math.abs(rounded).toLocaleString('en')}%
+        <Text fontWeight="400" color="charcoal50">
+          {' '}
+          vs before
+        </Text>
       </Text>
-    </View>
+    </XStack>
   );
 }
 
@@ -51,19 +60,23 @@ export default function StatCard({
   const body = (
     <>
       <Icon size={20} color={color} />
-      <Text style={{ marginTop: 8, fontSize: 22, fontWeight: '700', color: colors.charcoal }} numberOfLines={1} adjustsFontSizeToFit>
+      <Text mt={8} fontSize={22} fontWeight="700" color="charcoal" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{label}</Text>
+      <Text fontSize={12} color="charcoal60">
+        {label}
+      </Text>
       {compare && <Delta current={compare.current} previous={compare.previous} />}
     </>
   );
   const box = { flex: 1, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 } as const;
   return to ? (
-    <Pressable onPress={() => router.push(to as never)} accessibilityRole="link" accessibilityLabel={`${label}: ${value}`} style={box}>
+    <PressableScale onPress={() => router.push(to as never)} accessibilityRole="link" accessibilityLabel={`${label}: ${value}`} pressedScale={0.97} style={box}>
       {body}
-    </Pressable>
+    </PressableScale>
   ) : (
-    <View style={box}>{body}</View>
+    <YStack flex={1} rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14}>
+      {body}
+    </YStack>
   );
 }

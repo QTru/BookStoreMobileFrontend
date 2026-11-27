@@ -85,7 +85,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 
 **Admin (không export)**
 - [x] P26 `refactor(admin)` — gỡ export: xóa `ExportButton`, `download.ts`, các nút ở Dashboard/Orders/Products/StockReceiptDetail; bỏ phụ thuộc không còn dùng.
-- [ ] P27 `refactor(admin)` — phần dùng chung: AdminUi, AdminList, ListControls, StatusChips, StatCard, useConfirm, NameDialog, DateField, PeriodPicker.
+- [x] P27 `refactor(admin)` — phần dùng chung: AdminUi, AdminList, ListControls, StatusChips, StatCard, useConfirm, NameDialog, DateField, PeriodPicker.
 - [ ] P28 `refactor(admin)` — AdminMenu + AdminGuard + Dashboard + biểu đồ có animation + polling.
 - [ ] P29 `refactor(admin)` — Orders (danh sách).
 - [ ] P30 `refactor(admin)` — OrderDetail.

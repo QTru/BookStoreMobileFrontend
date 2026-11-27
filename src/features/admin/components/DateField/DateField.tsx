@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable } from 'react-native';
+import { Text, XStack } from 'tamagui';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { CalendarDays, X } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
@@ -63,7 +64,7 @@ export default function DateField({
 
   return (
     <FieldShell label={label} error={error}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <XStack items="center">
         <Pressable
           onPress={open}
           disabled={disabled}
@@ -75,14 +76,16 @@ export default function DateField({
           ]}
         >
           <CalendarDays size={16} color={colors.charcoal50} />
-          <Text style={{ flex: 1, fontSize: 15, color: value ? colors.charcoal : colors.charcoal50 }}>{value || placeholder}</Text>
+          <Text flex={1} fontSize={15} color={value ? 'charcoal' : 'charcoal50'}>
+            {value || placeholder}
+          </Text>
         </Pressable>
         {clearable && value !== '' && (
           <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={8} style={{ padding: 8 }}>
             <X size={16} color={colors.charcoal50} />
           </Pressable>
         )}
-      </View>
+      </XStack>
       {Platform.OS === 'ios' && (
         <Modal open={iosOpen} title={label} onClose={() => setIosOpen(false)}>
           <DateTimePicker

@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, XStack } from 'tamagui';
 import Modal from '@/components/common/Modal/Modal';
 import Button from '@/components/common/Button/Button';
-import { colors } from '@/styles/colors';
 
 export interface ConfirmRequest {
   title: string;
@@ -37,18 +36,20 @@ export function useConfirm() {
       {request && (
         <>
           {typeof request.message === 'string' ? (
-            <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{request.message}</Text>
+            <Text fontSize={14} color="charcoal70">
+              {request.message}
+            </Text>
           ) : (
             request.message
           )}
-          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+          <XStack gap={8} justify="flex-end">
             <Button variant="outline" onPress={close} disabled={busy}>
               Cancel
             </Button>
             <Button variant={request.danger ? 'danger' : 'primary'} onPress={() => void confirm()} loading={busy}>
               {request.confirmLabel}
             </Button>
-          </View>
+          </XStack>
         </>
       )}
     </Modal>

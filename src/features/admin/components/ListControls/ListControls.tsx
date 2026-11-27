@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import Button from '@/components/common/Button/Button';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import SelectField from '@/components/common/SelectField/SelectField';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { FieldShell, inputStyle } from '@/components/common/FormField/FormField';
 import DateField from '@/features/admin/components/DateField/DateField';
 import { formatSort, parseSort } from '@/features/admin/sorting';
@@ -49,29 +51,35 @@ export function MultiSelect({
         accessibilityLabel={`${label}: ${summary}`}
         style={[inputStyle(null), { flexDirection: 'row', alignItems: 'center', gap: 8 }, picked.length ? { borderColor: colors.forest40 } : null]}
       >
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: picked.length ? colors.forest : colors.charcoal, fontWeight: picked.length ? '600' : '400' }}>
+        <Text numberOfLines={1} flex={1} fontSize={15} color={picked.length ? 'forest' : 'charcoal'} fontWeight={picked.length ? '600' : '400'}>
           {summary}
         </Text>
         <ChevronDown size={16} color={colors.charcoal50} />
       </Pressable>
       <Modal open={open} title={label} description={hint} onClose={() => setOpen(false)} variant="sheet">
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{values.length ? `${values.length} selected` : 'Any'}</Text>
+        <XStack items="center" justify="space-between">
+          <Text fontSize={12} color="charcoal50">
+            {values.length ? `${values.length} selected` : 'Any'}
+          </Text>
           {values.length > 0 && (
             <Pressable onPress={() => onChange([])} accessibilityRole="button" hitSlop={8}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest }}>Clear</Text>
+              <Text fontSize={13} fontWeight="600" color="forest">
+                Clear
+              </Text>
             </Pressable>
           )}
-        </View>
-        <View style={{ gap: 2 }}>
+        </XStack>
+        <YStack gap={2}>
           {options.map((o) => (
-            <View key={o.value} style={{ paddingLeft: (o.depth ?? 0) * 20, paddingVertical: 6 }}>
+            <View key={o.value} pl={(o.depth ?? 0) * 20} py={6}>
               <Checkbox checked={values.includes(o.value)} onChange={() => toggle(o.value)}>
-                <Text style={{ fontSize: 15, color: colors.charcoal, fontWeight: tree && !o.depth ? '700' : '400' }}>{o.label}</Text>
+                <Text fontSize={15} color="charcoal" fontWeight={tree && !o.depth ? '700' : '400'}>
+                  {o.label}
+                </Text>
               </Checkbox>
             </View>
           ))}
-        </View>
+        </YStack>
         <Button fullWidth onPress={() => setOpen(false)}>
           Done
         </Button>
@@ -108,7 +116,7 @@ export function SearchInput({
   }, [text, value, onChange]);
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center' }}>
+    <View flex={1} justify="center">
       <Search size={16} color={colors.charcoal50} style={{ position: 'absolute', left: 12, zIndex: 1 }} />
       <TextInput
         value={text}
@@ -166,10 +174,10 @@ export function DateRange({
   onChange: (range: { from: string; to: string }) => void;
 }) {
   return (
-    <View style={{ gap: 12 }}>
+    <YStack gap={12}>
       <DateField label="From" value={from} max={to || undefined} clearable onChange={(v) => onChange({ from: v, to })} />
       <DateField label="To" value={to} min={from || undefined} clearable onChange={(v) => onChange({ from, to: v })} />
-    </View>
+    </YStack>
   );
 }
 
@@ -206,17 +214,20 @@ export function SortControl({
 
   return (
     <>
-      <Pressable
+      <PressableScale
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={currentLabel ? `Sort: ${currentLabel} ${current!.dir === 'asc' ? 'ascending' : 'descending'}` : 'Sort'}
-        style={[chip(!!current)]}
+        pressedScale={0.96}
+        style={chip(!!current)}
       >
         <Icon size={16} color={current ? colors.forest : colors.charcoal70} />
-        <Text style={{ fontSize: 14, fontWeight: '600', color: current ? colors.forest : colors.charcoal70 }}>Sort</Text>
-      </Pressable>
+        <Text fontSize={14} fontWeight="600" color={current ? 'forest' : 'charcoal70'}>
+          Sort
+        </Text>
+      </PressableScale>
       <Modal open={open} title="Sort by" description="Tap again to reverse, once more to clear." onClose={() => setOpen(false)} variant="sheet">
-        <View>
+        <YStack>
           {options.map((o) => {
             const active = current?.key === o.key;
             const RowIcon = !active ? null : current!.dir === 'asc' ? ArrowUp : ArrowDown;
@@ -228,12 +239,14 @@ export function SortControl({
                 accessibilityState={{ selected: active }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.charcoal10 }}
               >
-                <Text style={{ flex: 1, fontSize: 15, fontWeight: active ? '700' : '400', color: active ? colors.forest : colors.charcoal }}>{o.label}</Text>
+                <Text flex={1} fontSize={15} fontWeight={active ? '700' : '400'} color={active ? 'forest' : 'charcoal'}>
+                  {o.label}
+                </Text>
                 {RowIcon && <RowIcon size={16} color={colors.forest} />}
               </Pressable>
             );
           })}
-        </View>
+        </YStack>
         <Button fullWidth onPress={() => setOpen(false)}>
           Done
         </Button>
@@ -289,33 +302,36 @@ export default function ListControls({
   const active = filterCount > 0 || !!search?.value;
 
   return (
-    <View style={{ gap: 8, marginBottom: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <YStack gap={8} mb={12}>
+      <XStack items="center" gap={8}>
         {search && <SearchInput value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} />}
         {sort && <SortControl {...sort} />}
         {filters && (
-          <Pressable
+          <PressableScale
             onPress={() => setOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={filterCount ? `Filters, ${filterCount} active` : 'Filters'}
+            pressedScale={0.96}
             style={chip(filterCount > 0)}
           >
             <SlidersHorizontal size={16} color={filterCount ? colors.forest : colors.charcoal70} />
-            <Text style={{ fontSize: 14, fontWeight: '600', color: filterCount ? colors.forest : colors.charcoal70 }}>
+            <Text fontSize={14} fontWeight="600" color={filterCount ? 'forest' : 'charcoal70'}>
               {filterCount ? `Filters (${filterCount})` : 'Filters'}
             </Text>
-          </Pressable>
+          </PressableScale>
         )}
-      </View>
+      </XStack>
       {active && onClear && (
         <Pressable onPress={onClear} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.charcoal60, textDecorationLine: 'underline' }}>Clear filters</Text>
+          <Text fontSize={13} fontWeight="600" color="charcoal60" textDecorationLine="underline">
+            Clear filters
+          </Text>
         </Pressable>
       )}
       {filters && (
         <Modal open={open} title="Filters" onClose={() => setOpen(false)} variant="sheet">
-          <View style={{ gap: 14 }}>{filters}</View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <YStack gap={14}>{filters}</YStack>
+          <XStack gap={8}>
             {onClear && (
               <Button variant="outline" style={{ flex: 1 }} onPress={onClear}>
                 Clear
@@ -324,10 +340,10 @@ export default function ListControls({
             <Button style={{ flex: 1 }} onPress={() => setOpen(false)}>
               Show results
             </Button>
-          </View>
+          </XStack>
         </Modal>
       )}
-    </View>
+    </YStack>
   );
 }
 
@@ -337,7 +353,7 @@ export function ResultCount({ page, size, total, noun }: { page: number; size: n
   const from = (page - 1) * size + 1;
   const to = Math.min(page * size, total);
   return (
-    <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.charcoal60 }}>
+    <Text role="status" fontSize={12} color="charcoal60">
       Showing {from}–{to} of {total} {noun}
     </Text>
   );

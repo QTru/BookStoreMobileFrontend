@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
+import { Text, View, YStack } from 'tamagui';
 import { Inbox, Plus, type LucideIcon } from 'lucide-react-native';
 import Screen from '@/components/common/Screen/Screen';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import Pagination from '@/components/common/Pagination/Pagination';
 import { ADMIN_EDGES } from '@/features/admin/components/AdminUi/AdminUi';
 import { colors } from '@/styles/colors';
@@ -94,56 +97,58 @@ export default function AdminList<T>({
           onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} colors={[colors.accent]} /> : undefined
         }
         ListHeaderComponent={
-          <View style={{ gap: 10 }}>
+          <YStack gap={10}>
             {header}
             {error ? <ErrorBanner message={error} onRetry={onRetry} /> : null}
-          </View>
+          </YStack>
         }
         ListEmptyComponent={
           loading ? (
-            <View style={{ gap: 10 }}>
+            <YStack gap={10}>
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} height={skeletonHeight} radius={12} />
               ))}
-            </View>
+            </YStack>
           ) : error ? undefined : (
             <EmptyState icon={empty?.icon ?? Inbox} title={empty?.title ?? 'Nothing here'} text={empty?.text} action={empty?.action} />
           )
         }
         ListFooterComponent={
           page !== undefined && totalPages !== undefined && onPageChange && !loading ? (
-            <View style={{ paddingTop: 8 }}>
+            <View pt={8}>
               <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
             </View>
           ) : undefined
         }
       />
       {fab && (
-        <Pressable
-          onPress={fab.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={fab.label}
-          style={{
-            position: 'absolute',
-            right: 16,
-            bottom: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            borderRadius: 28,
-            backgroundColor: colors.accent,
-            paddingHorizontal: 18,
-            paddingVertical: 14,
-            elevation: 4,
-            shadowColor: '#000',
-            shadowOpacity: 0.2,
-            shadowRadius: 6,
-            shadowOffset: { width: 0, height: 2 },
-          }}
-        >
-          {fab.icon ?? <Plus size={18} color={colors.white} />}
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.white }}>{fab.label}</Text>
-        </Pressable>
+        <Animated.View entering={ZoomIn.duration(220)} style={{ position: 'absolute', right: 16, bottom: 16 }}>
+          <PressableScale
+            onPress={fab.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={fab.label}
+            pressedScale={0.94}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              borderRadius: 28,
+              backgroundColor: colors.accent,
+              paddingHorizontal: 18,
+              paddingVertical: 14,
+              elevation: 4,
+              shadowColor: '#000',
+              shadowOpacity: 0.2,
+              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 2 },
+            }}
+          >
+            {fab.icon ?? <Plus size={18} color={colors.white} />}
+            <Text fontSize={14} fontWeight="700" color="white">
+              {fab.label}
+            </Text>
+          </PressableScale>
+        </Animated.View>
       )}
     </Screen>
   );

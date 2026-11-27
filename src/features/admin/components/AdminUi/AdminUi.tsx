@@ -1,10 +1,13 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { ChevronRight, Lock, Trash2 } from 'lucide-react-native';
 import type { Edge } from 'react-native-safe-area-context';
 import Screen from '@/components/common/Screen/Screen';
 import Badge, { type BadgeTone } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
@@ -34,15 +37,23 @@ export function AdminPageHeader({
 }) {
   if (!title && !description && !actions) return null;
   return (
-    <View style={{ gap: 8 }}>
+    <YStack gap={8}>
       {title ? (
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 24, fontWeight: '700', color: colors.charcoal }}>
+        <Text role="heading" style={{ fontFamily: serifFont }} fontSize={24} fontWeight="700" color="charcoal">
           {title}
         </Text>
       ) : null}
-      {description ? <Text style={{ fontSize: 13, color: colors.charcoal60 }}>{description}</Text> : null}
-      {actions ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{actions}</View> : null}
-    </View>
+      {description ? (
+        <Text fontSize={13} color="charcoal60">
+          {description}
+        </Text>
+      ) : null}
+      {actions ? (
+        <XStack flexWrap="wrap" gap={8}>
+          {actions}
+        </XStack>
+      ) : null}
+    </YStack>
   );
 }
 
@@ -64,36 +75,67 @@ export function Panel({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 16, gap: 12 }, style]}>
+    <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={16} gap={12} style={style as never}>
       {(title || actions) && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <XStack items="center" justify="space-between" gap={8}>
           {title ? (
-            <Text accessibilityRole="header" style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.charcoal }}>
+            <Text role="heading" flex={1} fontSize={16} fontWeight="700" color="charcoal">
               {title}
             </Text>
           ) : (
-            <View style={{ flex: 1 }} />
+            <View flex={1} />
           )}
           {actions}
-        </View>
+        </XStack>
       )}
       {children}
-    </View>
+    </YStack>
   );
 }
 
-/** A tappable row card for AdminList items (white, bordered, with a chevron when `onPress` is set). */
-export function AdminCard({ children, onPress, style }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const box: StyleProp<ViewStyle> = [
-    { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 },
-    style,
-  ];
-  if (!onPress) return <View style={box}>{children}</View>;
+const cardBox = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 10,
+  borderRadius: 12,
+  backgroundColor: colors.white,
+  borderWidth: 1,
+  borderColor: colors.charcoal10,
+  padding: 14,
+} as const;
+
+/**
+ * A tappable row card for AdminList items (white, bordered, with a chevron when `onPress` is set). Fades in from
+ * below; pass `index` (position in the list) so only the first few cards animate, staggered.
+ */
+export function AdminCard({
+  children,
+  onPress,
+  style,
+  index = 0,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+  index?: number;
+}) {
+  const entering = index < 10 ? FadeInDown.duration(220).delay(index * 30) : undefined;
+  if (!onPress) {
+    return (
+      <Animated.View entering={entering} style={[cardBox, style]}>
+        {children}
+      </Animated.View>
+    );
+  }
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [box, pressed ? { backgroundColor: colors.forest05 } : null]}>
-      <View style={{ flex: 1, gap: 4 }}>{children}</View>
-      <ChevronRight size={18} color={colors.charcoal50} />
-    </Pressable>
+    <Animated.View entering={entering}>
+      <PressableScale onPress={onPress} accessibilityRole="button" pressedScale={0.98} style={[cardBox, style]}>
+        <YStack flex={1} gap={4}>
+          {children}
+        </YStack>
+        <ChevronRight size={18} color={colors.charcoal50} />
+      </PressableScale>
+    </Animated.View>
   );
 }
 
@@ -133,11 +175,15 @@ export function DeleteButton({
     );
   }
   return (
-    <View style={{ gap: 6 }}>
+    <YStack gap={6}>
       <Button variant="danger" disabled={!deletable} onPress={onDelete} icon={<Icon size={16} color={colors.white} />}>
         {label}
       </Button>
-      {!deletable && <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Cannot delete: {why}.</Text>}
-    </View>
+      {!deletable && (
+        <Text fontSize={12} color="charcoal60">
+          Cannot delete: {why}.
+        </Text>
+      )}
+    </YStack>
   );
 }
