@@ -1,6 +1,9 @@
-import { Text, View } from 'react-native';
+import { Text, View, YStack } from 'tamagui';
 import { CheckCheck } from 'lucide-react-native';
 import Button from '@/components/common/Button/Button';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { usePolling } from '@/hooks/usePolling';
+import { ADMIN_POLL_MS } from '@/config/env';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '@/features/orders/orderLabels';
 import {
   useConfirmAllOrdersMutation,
@@ -48,15 +51,19 @@ export default function AdminOrders() {
     from: values.from,
     to: values.to,
   };
-  const { data, isLoading, isFetching, isError, refetch } = useGetAdminOrdersQuery({
-    ...shared,
-    status: statuses,
-    sort: values.sort,
-    page: page - 1,
-  });
-  const { data: counts } = useGetAdminOrderCountsQuery(shared);
+  const polling = usePolling(ADMIN_POLL_MS);
+  const { data, isLoading, isFetching, isError, refetch } = useGetAdminOrdersQuery(
+    {
+      ...shared,
+      status: statuses,
+      sort: values.sort,
+      page: page - 1,
+    },
+    polling,
+  );
+  const { data: counts } = useGetAdminOrderCountsQuery(shared, polling);
   // "Confirm all" acts on every pending order, so its number ignores the filters of the list.
-  const { data: everything } = useGetAdminOrderCountsQuery(NO_FILTERS);
+  const { data: everything } = useGetAdminOrderCountsQuery(NO_FILTERS, polling);
   const pending = everything?.PENDING ?? 0;
   const dispatch = useAppDispatch();
   const [confirmAll] = useConfirmAllOrdersMutation();
@@ -67,16 +74,16 @@ export default function AdminOrders() {
     confirm.ask({
       title: 'Confirm all pending orders?',
       message: (
-        <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
-            All <Text style={{ fontWeight: '700' }}>{pending}</Text> orders awaiting confirmation will be confirmed,
-            whatever the filters on this page, and a package (Preparing, no carrier yet) is opened for each.
+        <YStack gap={8}>
+          <Text text="left" fontSize={14} color="charcoal70">
+            All <Text fontWeight="700">{pending}</Text> orders awaiting confirmation will be confirmed, whatever the
+            filters on this page, and a package (Preparing, no carrier yet) is opened for each.
           </Text>
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+          <Text text="left" fontSize={14} color="charcoal70">
             Orders paid online that are still waiting for the payment stay pending. A confirmed order cannot go back to
             pending; its package is then handled on the Shipments page.
           </Text>
-        </View>
+        </YStack>
       ),
       confirmLabel: 'Confirm all',
       run: async () => {
@@ -107,10 +114,10 @@ export default function AdminOrders() {
       <AdminList
         data={data?.content}
         keyExtractor={(o) => o.orderCode}
-        renderItem={(o) => <AdminOrderCard order={o} />}
+        renderItem={(o, i) => <AdminOrderCard order={o} index={i} />}
         loading={isLoading}
         fetching={isFetching && !isLoading}
-        error={isError ? 'The orders could not be loaded.' : null}
+        error={isError && data === undefined ? 'The orders could not be loaded.' : null}
         onRetry={() => void refetch()}
         onRefresh={() => refetch()}
         skeletonHeight={110}
@@ -119,7 +126,8 @@ export default function AdminOrders() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={(p) => update({ page: p })}
         header={
-          <View style={{ gap: 4 }}>
+          <YStack gap={4}>
+            <StaleBanner show={isError && data !== undefined} onRetry={() => void refetch()} />
             <AdminPageHeader
               description="Orders placed online, newest purchase first. Pick one or more statuses."
               actions={
@@ -130,7 +138,7 @@ export default function AdminOrders() {
                 </>
               }
             />
-            <View style={{ height: 8 }} />
+            <View h={8} />
             <StatusChips
               label="Order status"
               options={STATUSES.map((status) => ({
@@ -177,7 +185,7 @@ export default function AdminOrders() {
               }
             />
             {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="orders" />}
-          </View>
+          </YStack>
         }
       />
       {confirm.dialog}
