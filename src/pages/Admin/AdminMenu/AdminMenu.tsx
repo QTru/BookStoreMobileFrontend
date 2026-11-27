@@ -1,5 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { router } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, YStack } from 'tamagui';
 import {
   Building2,
   ChevronRight,
@@ -17,6 +19,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { logout, selectUser } from '@/features/auth/authSlice';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { AdminScreen } from '@/features/admin/components/AdminUi/AdminUi';
 import { colors } from '@/styles/colors';
 
@@ -33,27 +36,37 @@ const SECTIONS: { label: string; href: string; icon: LucideIcon }[] = [
 
 function Row({ label, icon: Icon, onPress, first, danger }: { label: string; icon: LucideIcon; onPress: () => void; first: boolean; danger?: boolean }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => ({
+      pressedScale={0.98}
+      style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
         padding: 14,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.charcoal10,
-        backgroundColor: pressed ? colors.forest05 : 'transparent',
-      })}
+      }}
     >
       <Icon size={20} color={danger ? colors.red600 : colors.forest} />
-      <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: danger ? colors.red600 : colors.charcoal }}>{label}</Text>
+      <Text flex={1} text="left" fontSize={15} fontWeight="600" color={danger ? 'red600' : 'charcoal'}>
+        {label}
+      </Text>
       {!danger && <ChevronRight size={18} color={colors.charcoal50} />}
-    </Pressable>
+    </PressableScale>
   );
 }
 
-const card = { borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, overflow: 'hidden' } as const;
+function MenuCard({ children, index }: { children: ReactNode; index: number }) {
+  return (
+    <Animated.View entering={FadeInDown.duration(220).delay(index * 60)}>
+      <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" overflow="hidden">
+        {children}
+      </YStack>
+    </Animated.View>
+  );
+}
 
 /** Replaces the web admin sidebar: the sections of the back office, back to the store, and log out. */
 export default function AdminMenu() {
@@ -69,19 +82,19 @@ export default function AdminMenu() {
   return (
     <AdminScreen>
       {user && (
-        <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
+        <Text fontSize={13} color="charcoal60">
           Signed in as {user.fullName} ({user.email})
         </Text>
       )}
-      <View style={card}>
+      <MenuCard index={0}>
         {SECTIONS.map((s, i) => (
           <Row key={s.href} label={s.label} icon={s.icon} first={i === 0} onPress={() => router.navigate(s.href as never)} />
         ))}
-      </View>
-      <View style={card}>
+      </MenuCard>
+      <MenuCard index={1}>
         <Row label="Back to store" icon={Store} first onPress={() => router.replace('/')} />
         <Row label="Log out" icon={LogOut} first={false} danger onPress={handleLogout} />
-      </View>
+      </MenuCard>
     </AdminScreen>
   );
 }

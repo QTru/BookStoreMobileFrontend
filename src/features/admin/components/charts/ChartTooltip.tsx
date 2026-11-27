@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import { colors } from '@/styles/colors';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 export interface TooltipRow {
   label: string;
@@ -11,26 +10,36 @@ export interface TooltipRow {
 /** The small card that describes a chart point (there is no hover on a phone: charts show it under the chart when a point is tapped). */
 export function ChartTooltip({ title, rows }: { title?: ReactNode; rows: TooltipRow[] }) {
   return (
-    <View style={{ borderRadius: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, paddingHorizontal: 12, paddingVertical: 8, gap: 4 }}>
-      {title ? <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{title}</Text> : null}
+    <YStack rounded={8} bg="white" borderWidth={1} borderColor="charcoal10" px={12} py={8} gap={4}>
+      {title ? (
+        <Text fontSize={14} fontWeight="700" color="charcoal">
+          {title}
+        </Text>
+      ) : null}
       {rows.map((r) => (
-        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {r.color ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: r.color }} /> : null}
-            <Text style={{ fontSize: 13, color: colors.charcoal70 }}>{r.label}</Text>
-          </View>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.charcoal }}>{r.value}</Text>
-        </View>
+        <XStack key={r.label} items="center" justify="space-between" gap={16}>
+          <XStack items="center" gap={6}>
+            {r.color ? <View w={10} h={10} rounded={2} bg={r.color as never} /> : null}
+            <Text fontSize={13} color="charcoal70">
+              {r.label}
+            </Text>
+          </XStack>
+          <Text fontSize={13} fontWeight="700" color="charcoal">
+            {r.value}
+          </Text>
+        </XStack>
       ))}
-    </View>
+    </YStack>
   );
 }
 
 /** Shown in place of a chart when the period has nothing to draw. */
 export function ChartEmpty({ children = 'No data in this period.' }: { children?: ReactNode }) {
   return (
-    <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 14, color: colors.charcoal50 }}>{children}</Text>
-    </View>
+    <YStack h={120} items="center" justify="center">
+      <Text fontSize={14} color="charcoal50">
+        {children}
+      </Text>
+    </YStack>
   );
 }

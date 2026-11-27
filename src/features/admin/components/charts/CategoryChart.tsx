@@ -1,9 +1,9 @@
-import { Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { formatCurrency } from '@/utils/formatCurrency';
 import type { AdminStats } from '@/types/admin.types';
 import { CATEGORY_COLORS } from './chartTheme';
 import { ChartEmpty } from './ChartTooltip';
-import { colors } from '@/styles/colors';
+import GrowBar from './GrowBar';
 
 type Row = AdminStats['byCategory'][number];
 
@@ -12,23 +12,27 @@ export default function CategoryChart({ rows }: { rows: Row[] }) {
   if (rows.length === 0) return <ChartEmpty />;
   const max = Math.max(1, ...rows.map((r) => r.amount));
   return (
-    <View style={{ gap: 12 }} accessibilityLabel="Sales by category">
+    <YStack gap={12} aria-label="Sales by category">
       {rows.map((r, i) => (
-        <View key={r.categoryId} style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-            <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+        <YStack key={r.categoryId} gap={4}>
+          <XStack justify="space-between" gap={12}>
+            <Text numberOfLines={1} flex={1} text="left" fontSize={14} fontWeight="600" color="charcoal">
               {r.name}
             </Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{formatCurrency(r.amount)}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: colors.charcoal10 }}>
-              <View style={{ width: `${(r.amount / max) * 100}%`, height: '100%', borderRadius: 5, backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
+            <Text fontSize={14} fontWeight="700" color="charcoal">
+              {formatCurrency(r.amount)}
+            </Text>
+          </XStack>
+          <XStack items="center" gap={8}>
+            <View flex={1}>
+              <GrowBar pct={(r.amount / max) * 100} color={CATEGORY_COLORS[i % CATEGORY_COLORS.length]!} height={10} delay={i * 60} />
             </View>
-            <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{r.quantity} copies</Text>
-          </View>
-        </View>
+            <Text fontSize={12} color="charcoal50">
+              {r.quantity} copies
+            </Text>
+          </XStack>
+        </YStack>
       ))}
-    </View>
+    </YStack>
   );
 }
