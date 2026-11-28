@@ -1,6 +1,8 @@
-import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { PackageSearch, Plus } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { ADMIN_POLL_MS } from '@/config/env';
 import { adminError } from '@/features/admin/adminErrors';
 import { PURCHASE_TYPE, RECEIPT_STATUS } from '@/features/admin/adminLabels';
 import AdminList from '@/features/admin/components/AdminList/AdminList';
@@ -11,6 +13,7 @@ import { useListParams } from '@/features/admin/hooks/useListParams';
 import { useGetAdminReceiptsQuery, useGetReceiptLookupsQuery } from '@/features/admin/services/adminApi';
 import { joinList, splitList } from '@/features/admin/sorting';
 import { formatDateTime } from '@/features/orders/orderLabels';
+import { usePolling } from '@/hooks/usePolling';
 import { colors } from '@/styles/colors';
 import { formatCurrencyExact } from '@/utils/formatCurrency';
 import type { PurchaseType, ReceiptDateField, ReceiptStatus, StockReceiptRow } from '@/types/admin.types';
@@ -41,41 +44,52 @@ const SORTS = [
 export default function AdminStockReceipts() {
   const { values, page, update } = useListParams(DEFAULTS);
   const statuses = splitList(values.status) as ReceiptStatus[];
-  const { data, isLoading, isFetching, error, refetch } = useGetAdminReceiptsQuery({
-    q: values.q,
-    status: statuses,
-    supplierId: values.supplierId ? Number(values.supplierId) : null,
-    type: values.type as PurchaseType | '',
-    staffId: values.staffId ? Number(values.staffId) : null,
-    dateBy: values.dateBy as ReceiptDateField,
-    from: values.from,
-    to: values.to,
-    sort: values.sort,
-    page: page - 1,
-  });
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetAdminReceiptsQuery(
+    {
+      q: values.q,
+      status: statuses,
+      supplierId: values.supplierId ? Number(values.supplierId) : null,
+      type: values.type as PurchaseType | '',
+      staffId: values.staffId ? Number(values.staffId) : null,
+      dateBy: values.dateBy as ReceiptDateField,
+      from: values.from,
+      to: values.to,
+      sort: values.sort,
+      page: page - 1,
+    },
+    usePolling(ADMIN_POLL_MS),
+  );
   const { data: lookups } = useGetReceiptLookupsQuery();
 
-  const filterCount = Object.entries(values).filter(
-    ([k, v]) => !['status', 'q', 'sort', 'dateBy'].includes(k) && v !== DEFAULTS[k as keyof typeof DEFAULTS],
-  ).length + (values.dateBy !== DEFAULTS.dateBy ? 1 : 0);
+  const filterCount =
+    Object.entries(values).filter(
+      ([k, v]) => !['status', 'q', 'sort', 'dateBy'].includes(k) && v !== DEFAULTS[k as keyof typeof DEFAULTS],
+    ).length + (values.dateBy !== DEFAULTS.dateBy ? 1 : 0);
 
   const renderItem = (r: StockReceiptRow) => (
     <AdminCard onPress={() => router.push(`/admin/stock-receipts/${r.id}`)}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.forest }}>{r.code}</Text>
+      <XStack items="center" gap={8}>
+        <Text fontSize={15} fontWeight="700" color="forest">
+          {r.code}
+        </Text>
         <StatusBadge {...RECEIPT_STATUS[r.status]} />
-      </View>
-      <Text style={{ fontSize: 14, color: colors.charcoal }}>
-        {r.supplierName} <Text style={{ fontSize: 12, color: colors.charcoal50 }}>· {PURCHASE_TYPE[r.purchaseType]}</Text>
+      </XStack>
+      <Text fontSize={14} color="charcoal" text="left">
+        {r.supplierName}{' '}
+        <Text fontSize={12} color="charcoal50">
+          · {PURCHASE_TYPE[r.purchaseType]}
+        </Text>
       </Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
+      <XStack justify="space-between" gap={8}>
+        <Text shrink={1} fontSize={13} color="charcoal60" text="left">
           {r.quantity.toLocaleString()} {r.quantity === 1 ? 'copy' : 'copies'} · {r.lineCount}{' '}
           {r.lineCount === 1 ? 'edition' : 'editions'}
         </Text>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{formatCurrencyExact(r.totalCost)}</Text>
-      </View>
-      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        <Text fontSize={14} fontWeight="700" color="charcoal">
+          {formatCurrencyExact(r.totalCost)}
+        </Text>
+      </XStack>
+      <Text fontSize={12} color="charcoal60" text="left">
         Created {formatDateTime(r.createdAt)}
         {r.importedAt ? ` · Received ${formatDateTime(r.importedAt)}${r.importedBy ? ` by ${r.importedBy}` : ''}` : ''}
       </Text>
@@ -89,7 +103,7 @@ export default function AdminStockReceipts() {
       renderItem={renderItem}
       loading={isLoading}
       fetching={isFetching && !isLoading}
-      error={error ? `The receipts could not be loaded. ${adminError(error).message}` : null}
+      error={error && data === undefined ? `The receipts could not be loaded. ${adminError(error).message}` : null}
       onRetry={() => void refetch()}
       onRefresh={() => refetch()}
       page={page}
@@ -102,9 +116,10 @@ export default function AdminStockReceipts() {
         icon: <Plus size={18} color={colors.paper} />,
       }}
       header={
-        <View style={{ gap: 4 }}>
+        <YStack gap={4}>
+          <StaleBanner show={isError && data !== undefined} onRetry={() => void refetch()} />
           <AdminPageHeader description="Copies received from suppliers. Confirming a receipt adds its copies to stock; only drafts can be changed." />
-          <View style={{ height: 8 }} />
+          <View h={8} />
           <StatusChips
             label="Receipt status"
             options={STATUSES.map((status) => ({ value: status, label: RECEIPT_STATUS[status].label }))}
@@ -164,7 +179,7 @@ export default function AdminStockReceipts() {
             }
           />
           {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="receipts" />}
-        </View>
+        </YStack>
       }
     />
   );

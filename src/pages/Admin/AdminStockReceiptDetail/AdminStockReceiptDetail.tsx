@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { Text as RNText } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Building2, Check, Pencil } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import BookCover from '@/components/common/BookCover/BookCover';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
@@ -23,12 +24,14 @@ import { formatCurrencyExact } from '@/utils/formatCurrency';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{label}</Text>
-      <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: 14, fontWeight: strong ? '700' : '400', color: colors.charcoal }}>
+    <XStack justify="space-between" gap={12}>
+      <Text fontSize={14} color="charcoal60">
+        {label}
+      </Text>
+      <Text shrink={1} text="right" fontSize={14} fontWeight={strong ? '700' : '400'} color="charcoal">
         {value}
       </Text>
-    </View>
+    </XStack>
   );
 }
 
@@ -54,7 +57,10 @@ export default function AdminStockReceiptDetail() {
   if (!validId || error) {
     return (
       <AdminScreen>
-        <ErrorBanner message={!validId ? 'This receipt does not exist.' : adminError(error).message} onRetry={validId ? () => void refetch() : undefined} />
+        <ErrorBanner
+          message={!validId ? 'This receipt does not exist.' : adminError(error).message}
+          onRetry={validId ? () => void refetch() : undefined}
+        />
       </AdminScreen>
     );
   }
@@ -79,13 +85,13 @@ export default function AdminStockReceiptDetail() {
       danger: kind === 'cancel',
       message:
         kind === 'confirm' ? (
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+          <Text fontSize={14} color="charcoal70">
             Receive{' '}
-            <Text style={{ fontWeight: '700' }}>
+            <Text fontWeight="700">
               {copies.toLocaleString()} {copies === 1 ? 'copy' : 'copies'} in {editions}
             </Text>{' '}
-            from {supplier.name}, worth <Text style={{ fontWeight: '700' }}>{formatCurrencyExact(receipt.totalCost)}</Text>.
-            The stock goes up at once, and the receipt can no longer be edited or cancelled.
+            from {supplier.name}, worth <Text fontWeight="700">{formatCurrencyExact(receipt.totalCost)}</Text>. The
+            stock goes up at once, and the receipt can no longer be edited or cancelled.
           </Text>
         ) : (
           'The draft is kept as cancelled. The stock does not change.'
@@ -110,16 +116,18 @@ export default function AdminStockReceiptDetail() {
 
   return (
     <AdminScreen>
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: colors.charcoal }}>{receipt.code}</Text>
+      <YStack gap={8}>
+        <XStack items="center" flexWrap="wrap" gap={8}>
+          <Text fontSize={22} fontWeight="700" color="charcoal">
+            {receipt.code}
+          </Text>
           <StatusBadge {...status} />
-        </View>
+        </XStack>
         <AdminPageHeader description={`Created ${formatDateTime(receipt.createdAt)}`} />
-      </View>
+      </YStack>
 
       {draft ? (
-        <View style={{ gap: 8 }}>
+        <YStack gap={8}>
           <Button
             fullWidth
             disabled={busy || receipt.items.length === 0}
@@ -128,7 +136,7 @@ export default function AdminStockReceiptDetail() {
           >
             Confirm receipt
           </Button>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <XStack gap={8}>
             <Button
               variant="outline"
               style={{ flex: 1 }}
@@ -140,61 +148,79 @@ export default function AdminStockReceiptDetail() {
             <Button variant="outline" style={{ flex: 1 }} disabled={busy} onPress={() => act('cancel')}>
               Cancel draft
             </Button>
-          </View>
-        </View>
+          </XStack>
+        </YStack>
       ) : null}
 
       <Panel title="Supplier">
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <Building2 size={16} color={colors.forest} style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.charcoal }}>{supplier.name}</Text>
-        </View>
-        <View style={{ gap: 4 }}>
-          {[supplier.contactName, supplier.address, supplier.phone, supplier.email, supplier.taxCode ? `Tax code ${supplier.taxCode}` : null]
+        <XStack items="flex-start" gap={8}>
+          <View mt={2}>
+            <Building2 size={16} color={colors.forest} />
+          </View>
+          <Text flex={1} fontSize={15} fontWeight="700" color="charcoal" text="left">
+            {supplier.name}
+          </Text>
+        </XStack>
+        <YStack gap={4}>
+          {[
+            supplier.contactName,
+            supplier.address,
+            supplier.phone,
+            supplier.email,
+            supplier.taxCode ? `Tax code ${supplier.taxCode}` : null,
+          ]
             .filter((line): line is string => !!line)
-            .map((line) => (
-              <Text key={line} selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+            .map((line, i) => (
+              <RNText key={i} selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
                 {line}
-              </Text>
+              </RNText>
             ))}
-        </View>
+        </YStack>
       </Panel>
 
       <Panel title="Summary">
         <Row label="Purchase type" value={PURCHASE_TYPE[receipt.purchaseType]} />
         {receipt.importedAt && <Row label="Received" value={formatDateTime(receipt.importedAt)} />}
         {receipt.importedBy && <Row label="Confirmed by" value={receipt.importedBy} />}
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Receipt value</Text>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.forest }}>{formatCurrencyExact(receipt.totalCost)}</Text>
-          </View>
-        </View>
+        <YStack borderTopWidth={1} borderTopColor="charcoal10" pt={10}>
+          <XStack justify="space-between" items="baseline">
+            <Text fontSize={14} fontWeight="700" color="charcoal">
+              Receipt value
+            </Text>
+            <Text fontSize={18} fontWeight="700" color="forest">
+              {formatCurrencyExact(receipt.totalCost)}
+            </Text>
+          </XStack>
+        </YStack>
       </Panel>
 
       <Panel title={`Editions · ${editions}, ${copies.toLocaleString()} ${copies === 1 ? 'copy' : 'copies'}`}>
-        {receipt.items.length === 0 && <Text style={{ fontSize: 14, color: colors.charcoal60 }}>No editions on this receipt.</Text>}
+        {receipt.items.length === 0 && (
+          <Text fontSize={14} color="charcoal60" text="left">
+            No editions on this receipt.
+          </Text>
+        )}
         {receipt.items.map((item, i) => {
           const stock = draft ? item.currentStock : item.balanceAfter;
           return (
-            <View
+            <YStack
               key={item.id}
-              style={{
-                gap: 6,
-                paddingTop: i === 0 ? 0 : 12,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: colors.charcoal10,
-              }}
+              gap={6}
+              pt={i === 0 ? 0 : 12}
+              borderTopWidth={i === 0 ? 0 : 1}
+              borderTopColor="charcoal10"
             >
-              <View style={{ flexDirection: 'row', gap: 12 }}>
+              <XStack gap={12}>
                 <BookCover src={item.coverImageUrl} title={item.title} iconSize={14} style={{ width: 40, borderRadius: 4 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{item.title}</Text>
-                  <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                <YStack flex={1}>
+                  <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
+                    {item.title}
+                  </Text>
+                  <Text fontSize={12} color="charcoal60" text="left">
                     {item.sku} · {FORMAT_LABELS[item.format]}
                   </Text>
-                </View>
-              </View>
+                </YStack>
+              </XStack>
               <Row label="Quantity" value={item.quantity.toLocaleString()} />
               <Row label="Cover price" value={formatCurrencyExact(item.coverPrice)} />
               <Row label="Discount" value={`${item.discountPercentage}%`} />
@@ -203,16 +229,16 @@ export default function AdminStockReceiptDetail() {
               {receipt.status !== 'CANCELLED' && (
                 <Row label={draft ? 'In stock now' : 'Stock after receipt'} value={stock?.toLocaleString() ?? '—'} />
               )}
-            </View>
+            </YStack>
           );
         })}
       </Panel>
 
       {receipt.note ? (
         <Panel title="Note">
-          <Text selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+          <RNText selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
             {receipt.note}
-          </Text>
+          </RNText>
         </Panel>
       ) : null}
       {confirm.dialog}

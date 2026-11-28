@@ -96,7 +96,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P35 `refactor(admin)` — AccountDetail.
 - [x] P36 `refactor(admin)` — Suppliers + SupplierForm.
 - [x] P37 `refactor(admin)` — Shipments + ShipmentDialog (**chưa từng rà soát**, kiểm thử kỹ).
-- [ ] P38 `refactor(admin)` — StockReceipts danh sách + chi tiết (**kiểm thử kỹ**).
+- [x] P38 `refactor(admin)` — StockReceipts danh sách + chi tiết (**kiểm thử kỹ**).
 - [ ] P39 `refactor(admin)` — StockReceipt tạo/sửa: ReceiptForm, "+ New supplier" (**kiểm thử kỹ**).
 
 **Hoàn thiện**
