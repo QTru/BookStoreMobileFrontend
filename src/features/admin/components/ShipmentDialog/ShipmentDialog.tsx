@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text as RNText } from 'react-native';
 import { router } from 'expo-router';
 import { Check, PackageCheck, Truck } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import FormField from '@/components/common/FormField/FormField';
@@ -48,7 +49,11 @@ function ShipmentBody({ id, onClose }: { id: number; onClose: () => void }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal60 }}>{children}</Text>;
+  return (
+    <Text fontSize={12} fontWeight="600" color="charcoal60" text="left">
+      {children}
+    </Text>
+  );
 }
 
 function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClose: () => void }) {
@@ -123,118 +128,123 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       {banner && <ErrorBanner message={banner} />}
 
-      <View accessibilityLabel="Progress" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <XStack aria-label="Progress" items="center" gap={6}>
         {STEPS.map((step, i) => {
           const reached = STEPS.indexOf(shipment.status) >= i;
           return (
-            <View key={step} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 12,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: reached ? colors.forest : colors.charcoal10,
-                }}
-              >
+            <XStack key={step} flex={1} items="center" gap={6}>
+              <View w={24} h={24} rounded={12} items="center" justify="center" bg={reached ? 'forest' : 'charcoal10'}>
                 {reached ? (
                   <Check size={14} color={colors.paper} />
                 ) : (
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal50 }}>{i + 1}</Text>
+                  <Text fontSize={12} fontWeight="600" color="charcoal50">
+                    {i + 1}
+                  </Text>
                 )}
               </View>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 12, fontWeight: '600', color: reached ? colors.forest : colors.charcoal50 }}
-              >
+              <Text numberOfLines={1} fontSize={12} fontWeight="600" color={reached ? 'forest' : 'charcoal50'}>
                 {SHIPMENT_BADGE[step].label}
               </Text>
-              {i < STEPS.length - 1 && <View style={{ flex: 1, height: 1, backgroundColor: colors.charcoal20 }} />}
-            </View>
+              {i < STEPS.length - 1 && <View flex={1} h={1} bg="charcoal20" />}
+            </XStack>
           );
         })}
-      </View>
+      </XStack>
 
-      <View style={{ gap: 10, borderRadius: 8, backgroundColor: colors.charcoal10, padding: 12 }}>
-        <View style={{ gap: 2 }}>
+      <YStack gap={10} rounded={8} bg="charcoal10" p={12}>
+        <YStack gap={2}>
           <Label>Order</Label>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <XStack items="center" gap={8}>
             <Pressable onPress={openOrder} accessibilityRole="link" hitSlop={8}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.forest, textDecorationLine: 'underline' }}>
+              <Text fontSize={14} fontWeight="700" color="forest" textDecorationLine="underline">
                 {shipment.orderCode}
               </Text>
             </Pressable>
             <StatusBadge {...SHIPMENT_BADGE[shipment.status]} />
-          </View>
-        </View>
-        <View style={{ gap: 2 }}>
+          </XStack>
+        </YStack>
+        <YStack gap={2}>
           <Label>Created</Label>
-          <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.createdAt)}</Text>
-        </View>
+          <Text fontSize={14} color="charcoal" text="left">
+            {formatDateTime(shipment.createdAt)}
+          </Text>
+        </YStack>
         {shipment.shippedAt && (
-          <View style={{ gap: 2 }}>
+          <YStack gap={2}>
             <Label>Shipped</Label>
-            <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.shippedAt)}</Text>
-          </View>
+            <Text fontSize={14} color="charcoal" text="left">
+              {formatDateTime(shipment.shippedAt)}
+            </Text>
+          </YStack>
         )}
         {shipment.deliveredAt && (
-          <View style={{ gap: 2 }}>
+          <YStack gap={2}>
             <Label>Delivered</Label>
-            <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.deliveredAt)}</Text>
-          </View>
+            <Text fontSize={14} color="charcoal" text="left">
+              {formatDateTime(shipment.deliveredAt)}
+            </Text>
+          </YStack>
         )}
-        <View style={{ gap: 2 }}>
+        <YStack gap={2}>
           <Label>Deliver to</Label>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+          <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
             {detail.recipientName ?? shipment.customerName}
           </Text>
-          {detail.recipientPhone ? <Text style={{ fontSize: 14, color: colors.charcoal }}>{detail.recipientPhone}</Text> : null}
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{detail.address || 'No address'}</Text>
-          <Text selectable style={{ fontSize: 12, color: colors.charcoal60 }}>
-            {detail.customerEmail}
+          {detail.recipientPhone ? (
+            <Text fontSize={14} color="charcoal" text="left">
+              {detail.recipientPhone}
+            </Text>
+          ) : null}
+          <Text fontSize={14} color="charcoal70" text="left">
+            {detail.address || 'No address'}
           </Text>
-        </View>
-      </View>
+          <RNText selectable style={{ fontSize: 12, color: colors.charcoal60 }}>
+            {detail.customerEmail}
+          </RNText>
+        </YStack>
+      </YStack>
 
-      <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+      <YStack gap={8}>
+        <Text role="heading" fontSize={14} fontWeight="700" color="charcoal" text="left">
           Items ({shipment.itemCount} {shipment.itemCount === 1 ? 'line' : 'lines'}, {shipment.totalQuantity}{' '}
           {shipment.totalQuantity === 1 ? 'copy' : 'copies'})
         </Text>
-        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+        <YStack rounded={8} borderWidth={1} borderColor="charcoal10">
           {detail.items.map((item, i) => (
-            <View
+            <XStack
               key={item.id}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: colors.charcoal10,
-              }}
+              items="center"
+              gap={12}
+              px={12}
+              py={8}
+              borderTopWidth={i === 0 ? 0 : 1}
+              borderTopColor="charcoal10"
             >
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+              <YStack flex={1}>
+                <Text numberOfLines={2} fontSize={14} fontWeight="600" color="charcoal" text="left">
                   {item.productTitle}
                 </Text>
-                <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{item.sku}</Text>
-              </View>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>× {item.quantity}</Text>
-            </View>
+                <Text fontSize={12} color="charcoal60" text="left">
+                  {item.sku}
+                </Text>
+              </YStack>
+              <Text fontSize={14} fontWeight="600" color="charcoal">
+                × {item.quantity}
+              </Text>
+            </XStack>
           ))}
           {detail.items.length === 0 && (
-            <Text style={{ padding: 12, fontSize: 14, color: colors.charcoal60 }}>No items yet.</Text>
+            <Text p={12} fontSize={14} color="charcoal60" text="left">
+              No items yet.
+            </Text>
           )}
-        </View>
-      </View>
+        </YStack>
+      </YStack>
 
-      <View style={{ gap: 8 }}>
+      <YStack gap={8}>
         <FormField
           label="Carrier"
           value={carrier}
@@ -251,7 +261,7 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
           hint={isNewCarrier ? `"${typed}" is new and will be added to the carriers.` : undefined}
         />
         {!locked && suggestions.length > 0 && (
-          <View accessibilityLabel="Existing carriers" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <XStack aria-label="Existing carriers" flexWrap="wrap" gap={6}>
             {suggestions.map((c) => {
               const active = c.toLowerCase() === typed.toLowerCase();
               return (
@@ -272,11 +282,13 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
                     borderColor: active ? colors.forest : colors.charcoal20,
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: active ? colors.paper : colors.charcoal70 }}>{c}</Text>
+                  <Text fontSize={12} fontWeight="600" color={active ? 'paper' : 'charcoal70'}>
+                    {c}
+                  </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </XStack>
         )}
         <FormField
           label="Tracking code"
@@ -291,22 +303,22 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
           autoComplete="off"
           autoCapitalize="characters"
         />
-      </View>
+      </YStack>
 
       {shipment.status === 'PREPARING' && (
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        <Text fontSize={12} color="charcoal60" text="left">
           Shipping takes the copies out of stock and cannot be undone. A carrier and a tracking code are required. Save
           keeps what you typed without shipping yet.
         </Text>
       )}
       {shipment.status === 'SHIPPED' && (
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        <Text fontSize={12} color="charcoal60" text="left">
           Marking it delivered completes the order once all its packages are delivered; a cash on delivery order is then
           marked paid.
         </Text>
       )}
 
-      <View style={{ gap: 8 }}>
+      <YStack gap={8}>
         {shipment.status === 'PREPARING' && (
           <Button
             fullWidth
@@ -337,7 +349,7 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
         <Button fullWidth variant="ghost" onPress={onClose}>
           {locked ? 'Close' : 'Cancel'}
         </Button>
-      </View>
-    </View>
+      </YStack>
+    </YStack>
   );
 }

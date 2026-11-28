@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { PackageOpen, Plus } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { ADMIN_POLL_MS } from '@/config/env';
 import { adminError } from '@/features/admin/adminErrors';
 import { SHIPMENT_BADGE } from '@/features/admin/adminLabels';
 import { AdminCard, AdminPageHeader, DeleteButton, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
@@ -20,6 +23,7 @@ import {
 } from '@/features/admin/services/adminApi';
 import { joinList, splitList } from '@/features/admin/sorting';
 import { formatDateTime } from '@/features/orders/orderLabels';
+import { usePolling } from '@/hooks/usePolling';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { colors } from '@/styles/colors';
@@ -48,13 +52,17 @@ export default function AdminShipments() {
   const { values, page, update } = useListParams(DEFAULTS);
   const statuses = splitList(values.status) as ShipmentStatus[];
   const shared = { q: values.q, carrier: values.carrier };
-  const { data, isLoading, isFetching, error, refetch } = useGetAdminShipmentsQuery({
-    ...shared,
-    status: statuses,
-    sort: values.sort,
-    page: page - 1,
-  });
-  const { data: counts } = useGetAdminShipmentCountsQuery(shared);
+  const polling = usePolling(ADMIN_POLL_MS);
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetAdminShipmentsQuery(
+    {
+      ...shared,
+      status: statuses,
+      sort: values.sort,
+      page: page - 1,
+    },
+    polling,
+  );
+  const { data: counts } = useGetAdminShipmentCountsQuery(shared, polling);
   const { data: carriers = [] } = useGetShipmentCarriersQuery();
   const [deleteShipment] = useDeleteShipmentMutation();
   const confirm = useConfirm();
@@ -65,10 +73,9 @@ export default function AdminShipments() {
     confirm.ask({
       title: 'Delete shipment?',
       message: (
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
-          Shipment <Text style={{ fontWeight: '700' }}>#{s.id}</Text> of order{' '}
-          <Text style={{ fontWeight: '700' }}>{s.orderCode}</Text> will be deleted. Its items go back to waiting for a
-          package.
+        <Text fontSize={14} color="charcoal70">
+          Shipment <Text fontWeight="700">#{s.id}</Text> of order <Text fontWeight="700">{s.orderCode}</Text> will be
+          deleted. Its items go back to waiting for a package.
         </Text>
       ),
       confirmLabel: 'Delete',
@@ -84,14 +91,16 @@ export default function AdminShipments() {
       },
     });
 
-  const filterCount = (values.carrier ? 1 : 0);
+  const filterCount = values.carrier ? 1 : 0;
 
   const renderItem = (s: AdminShipment) => (
     <AdminCard onPress={() => setOpenId(s.id)}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.forest }}>#{s.id}</Text>
+      <XStack items="center" gap={8}>
+        <Text fontSize={15} fontWeight="700" color="forest">
+          #{s.id}
+        </Text>
         <StatusBadge {...SHIPMENT_BADGE[s.status]} />
-        <View style={{ flex: 1 }} />
+        <View flex={1} />
         <DeleteButton
           compact
           deletable={s.deletable}
@@ -99,26 +108,36 @@ export default function AdminShipments() {
           label={`Delete shipment ${s.id}`}
           onDelete={() => askDelete(s)}
         />
-      </View>
-      <Pressable onPress={() => router.push(`/admin/orders/${s.orderCode}`)} accessibilityRole="link" hitSlop={6} style={{ alignSelf: 'flex-start' }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal, textDecorationLine: 'underline' }}>{s.orderCode}</Text>
+      </XStack>
+      <Pressable
+        onPress={() => router.push(`/admin/orders/${s.orderCode}`)}
+        accessibilityRole="link"
+        hitSlop={6}
+        style={{ alignSelf: 'flex-start' }}
+      >
+        <Text fontSize={14} fontWeight="600" color="charcoal" textDecorationLine="underline">
+          {s.orderCode}
+        </Text>
       </Pressable>
-      <Text style={{ fontSize: 14, color: colors.charcoal }}>
+      <Text fontSize={14} color="charcoal" text="left">
         {s.customerName}
-        {s.province ? <Text style={{ color: colors.charcoal60 }}> · {s.province}</Text> : null}
+        {s.province ? <Text color="charcoal60"> · {s.province}</Text> : null}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
-        {s.totalQuantity} {s.totalQuantity === 1 ? 'copy' : 'copies'} · {s.itemCount} {s.itemCount === 1 ? 'line' : 'lines'}
+      <Text fontSize={13} color="charcoal60" text="left">
+        {s.totalQuantity} {s.totalQuantity === 1 ? 'copy' : 'copies'} · {s.itemCount}{' '}
+        {s.itemCount === 1 ? 'line' : 'lines'}
       </Text>
       {s.carrier ? (
-        <Text style={{ fontSize: 13, color: colors.charcoal70 }}>
+        <Text fontSize={13} color="charcoal70" text="left">
           {s.carrier}
           {s.trackingCode ? ` · ${s.trackingCode}` : ''}
         </Text>
       ) : (
-        <Text style={{ fontSize: 13, color: colors.charcoal50 }}>Carrier not chosen</Text>
+        <Text fontSize={13} color="charcoal50" text="left">
+          Carrier not chosen
+        </Text>
       )}
-      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+      <Text fontSize={12} color="charcoal60" text="left">
         Created {formatDateTime(s.createdAt)}
         {s.shippedAt ? ` · Shipped ${formatDateTime(s.shippedAt)}` : ''}
         {s.deliveredAt ? ` · Delivered ${formatDateTime(s.deliveredAt)}` : ''}
@@ -134,7 +153,7 @@ export default function AdminShipments() {
         renderItem={renderItem}
         loading={isLoading}
         fetching={isFetching && !isLoading}
-        error={error ? adminError(error).message : null}
+        error={error && data === undefined ? adminError(error).message : null}
         onRetry={() => void refetch()}
         onRefresh={() => refetch()}
         page={page}
@@ -143,9 +162,10 @@ export default function AdminShipments() {
         empty={{ title: 'No shipment matches these filters.', icon: PackageOpen }}
         fab={{ label: 'Add shipment', onPress: () => setAdding(true), icon: <Plus size={18} color={colors.paper} /> }}
         header={
-          <View style={{ gap: 4 }}>
+          <YStack gap={4}>
+            <StaleBanner show={isError && data !== undefined} onRetry={() => void refetch()} />
             <AdminPageHeader description="Packages of online orders. Confirming an order opens one; choose its carrier, ship it, then mark it delivered." />
-            <View style={{ height: 8 }} />
+            <View h={8} />
             <StatusChips
               label="Shipment status"
               options={STATUSES.map((status) => ({
@@ -177,7 +197,7 @@ export default function AdminShipments() {
               }
             />
             {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="shipments" />}
-          </View>
+          </YStack>
         }
       />
       <ShipmentDialog shipmentId={openId} onClose={() => setOpenId(null)} />

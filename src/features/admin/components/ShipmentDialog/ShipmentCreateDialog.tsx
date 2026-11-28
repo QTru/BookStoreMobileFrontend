@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { Search } from 'lucide-react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
@@ -63,7 +64,7 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
 
   const notFound = error && 'status' in error && error.status === 404;
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       <FormField
         label="Order code"
         value={typed}
@@ -90,66 +91,67 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
       {notFound && <ErrorBanner message={`There is no order ${code}.`} />}
 
       {items && items.length === 0 && (
-        <Text accessibilityRole="alert" style={{ borderRadius: 6, backgroundColor: colors.charcoal10, padding: 12, fontSize: 14, color: colors.charcoal70 }}>
+        <Text role="alert" rounded={6} bg="charcoal10" p={12} fontSize={14} color="charcoal70" text="left">
           Every physical item of {code} is already in a package.
         </Text>
       )}
       {items && items.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+        <YStack gap={8}>
+          <Text role="heading" fontSize={14} fontWeight="700" color="charcoal" text="left">
             Items waiting for a package
           </Text>
-          <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+          <YStack rounded={8} borderWidth={1} borderColor="charcoal10">
             {items.map((item, i) => (
-              <View
+              <XStack
                 key={item.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: colors.charcoal10,
-                }}
+                items="center"
+                gap={8}
+                px={12}
+                py={8}
+                borderTopWidth={i === 0 ? 0 : 1}
+                borderTopColor="charcoal10"
               >
                 <Checkbox
                   style={{ flex: 1 }}
                   checked={picked.includes(item.id)}
                   onChange={(on) => setPicked((p) => (on ? [...p, item.id] : p.filter((id) => id !== item.id)))}
                 >
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+                  <YStack flex={1}>
+                    <Text numberOfLines={2} fontSize={14} fontWeight="600" color="charcoal" text="left">
                       {item.productTitle}
                     </Text>
-                    <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{item.sku}</Text>
-                  </View>
+                    <Text fontSize={12} color="charcoal60" text="left">
+                      {item.sku}
+                    </Text>
+                  </YStack>
                 </Checkbox>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>× {item.quantity}</Text>
-              </View>
+                <Text fontSize={14} fontWeight="600" color="charcoal">
+                  × {item.quantity}
+                </Text>
+              </XStack>
             ))}
-          </View>
+          </YStack>
           <Pressable
             onPress={() => setPicked(picked.length === items.length ? [] : items.map((i) => i.id))}
             accessibilityRole="button"
             hitSlop={8}
             style={{ alignSelf: 'flex-start' }}
           >
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest, textDecorationLine: 'underline' }}>
+            <Text fontSize={13} fontWeight="600" color="forest" textDecorationLine="underline">
               {picked.length === items.length ? 'Clear selection' : 'Select all'}
             </Text>
           </Pressable>
-        </View>
+        </YStack>
       )}
 
-      <View style={{ gap: 8 }}>
+      <YStack gap={8}>
         <Button fullWidth disabled={picked.length === 0} loading={creating} onPress={() => void submit()}>
           Add shipment
         </Button>
         <Button fullWidth variant="ghost" onPress={onClose}>
           Cancel
         </Button>
-      </View>
-    </View>
+      </YStack>
+    </YStack>
   );
 }
