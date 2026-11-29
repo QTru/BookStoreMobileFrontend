@@ -69,7 +69,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P12 `feat(reco)` — `types/recommendation.types.ts`, `recommendationApi`, nhãn lý do, `RecommendedShelf` (ForYou + Similar).
 
 **Màn khách hàng** (mỗi màn một commit: giao diện Tamagui/Reanimated + polling + tracking của màn đó; đối chiếu file web tương ứng)
-- [ ] P13 `refactor(login)` — Login + Register (mẫu chuẩn, `routeFieldError`).
+- [x] P13 `refactor(login)` — Login + Register (mẫu chuẩn, `routeFieldError`).
 - [ ] P14 `refactor(account)` — Account: hồ sơ, đổi mật khẩu, sổ địa chỉ.
 - [ ] P15 `feat(home)` — Home + **ForYouShelf** + impression + polling shelf.
 - [ ] P16 `refactor(catalogue)` — Catalogue, FilterDrawer = Sheet, SEARCH/FILTER/SORT, polling, impression/click.

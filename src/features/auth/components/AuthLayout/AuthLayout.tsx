@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
 import { BookOpen } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import Screen from '@/components/common/Screen/Screen';
 import { APP_NAME } from '@/utils/constants';
 import { colors } from '@/styles/colors';
@@ -17,22 +17,32 @@ interface AuthLayoutProps {
 export default function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
     <Screen gap={20}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, backgroundColor: colors.forest, padding: 16 }}>
+      <XStack items="center" gap={8} rounded={12} bg="forest" p={16}>
         <BookOpen size={26} color={colors.accent} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: serifFont, fontSize: 22, fontWeight: '700', color: colors.paper }}>{APP_NAME}</Text>
-          <Text style={{ fontSize: 13, color: colors.paper70 }}>Your next favourite read is waiting.</Text>
+        <View flex={1}>
+          <Text style={{ fontFamily: serifFont }} fontSize={22} fontWeight="700" color="paper">
+            {APP_NAME}
+          </Text>
+          <Text fontSize={13} color="paper70">
+            Your next favourite read is waiting.
+          </Text>
         </View>
-      </View>
+      </XStack>
 
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 28, fontWeight: '700', color: colors.charcoal }}>
+      <YStack gap={4}>
+        <Text role="heading" style={{ fontFamily: serifFont }} fontSize={28} fontWeight="700" color="charcoal">
           {title}
         </Text>
-        {typeof subtitle === 'string' ? <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{subtitle}</Text> : subtitle}
-      </View>
+        {typeof subtitle === 'string' ? (
+          <Text fontSize={14} color="charcoal70">
+            {subtitle}
+          </Text>
+        ) : (
+          subtitle
+        )}
+      </YStack>
 
-      <View style={{ gap: 16 }}>{children}</View>
+      <YStack gap={16}>{children}</YStack>
     </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, YStack } from 'tamagui';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useAppSelector } from '@/store/hooks';
 import { safeRedirect } from '@/utils/safeRedirect';
@@ -12,6 +12,7 @@ import FormField from '@/components/common/FormField/FormField';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 
 // Seed accounts (database/seed.sql, password 123456). Shown in development builds only.
@@ -53,7 +54,7 @@ export default function Login() {
     <AuthLayout
       title="Log in"
       subtitle={
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+        <Text fontSize={14} color="charcoal70">
           New here?{' '}
           <Link href={registerLink as never} replace style={{ fontWeight: '600', color: colors.accent }}>
             Create an account
@@ -85,9 +86,11 @@ export default function Login() {
       />
 
       <Checkbox checked={remember} onChange={setRemember}>
-        <Text style={{ fontSize: 14, color: colors.charcoal }}>
+        <Text fontSize={14} color="charcoal">
           Remember me{' '}
-          <Text style={{ fontSize: 12, color: colors.charcoal50 }}>(stay signed in after closing the app)</Text>
+          <Text fontSize={12} color="charcoal50">
+            (stay signed in after closing the app)
+          </Text>
         </Text>
       </Checkbox>
 
@@ -96,12 +99,12 @@ export default function Login() {
       </Button>
 
       {__DEV__ && (
-        <View style={{ gap: 8, borderRadius: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.charcoal20, padding: 12 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal60 }}>
+        <YStack gap={8} rounded={6} borderWidth={1} borderStyle="dashed" borderColor="charcoal20" p={12}>
+          <Text fontSize={12} fontWeight="600" color="charcoal60">
             Development only: seed accounts (password 123456)
           </Text>
           {DEMO_ACCOUNTS.map((account) => (
-            <Pressable
+            <PressableScale
               key={account.email}
               onPress={() => {
                 setEmail(account.email);
@@ -110,12 +113,12 @@ export default function Login() {
               }}
               style={{ borderRadius: 4, borderWidth: 1, borderColor: colors.charcoal20, paddingHorizontal: 8, paddingVertical: 6 }}
             >
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+              <Text fontSize={12} color="charcoal60" text="left">
                 {account.label}: {account.email}
               </Text>
-            </Pressable>
+            </PressableScale>
           ))}
-        </View>
+        </YStack>
       )}
     </AuthLayout>
   );

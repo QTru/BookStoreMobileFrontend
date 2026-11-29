@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from 'tamagui';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useAppSelector } from '@/store/hooks';
 import { safeRedirect } from '@/utils/safeRedirect';
@@ -65,7 +65,7 @@ export default function Register() {
     <AuthLayout
       title="Create your account"
       subtitle={
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+        <Text fontSize={14} color="charcoal70">
           Already have one?{' '}
           <Link href={loginLink as never} replace style={{ fontWeight: '600', color: colors.accent }}>
             Log in
@@ -120,7 +120,9 @@ export default function Register() {
       <Button fullWidth loading={isLoading} onPress={handleSubmit}>
         Create account
       </Button>
-      <Text style={{ textAlign: 'center', fontSize: 12, color: colors.charcoal50 }}>You will be signed in right away.</Text>
+      <Text text="center" fontSize={12} color="charcoal50">
+        You will be signed in right away.
+      </Text>
     </AuthLayout>
   );
 }
