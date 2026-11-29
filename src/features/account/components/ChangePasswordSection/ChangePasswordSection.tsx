@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { YStack } from 'tamagui';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { toQueryError, type QueryError } from '@/services/axiosBaseQuery';
@@ -56,7 +56,7 @@ export default function ChangePasswordSection() {
 
   return (
     <SectionCard title="Change password" subtitle="Use 8 to 64 characters you don't use elsewhere.">
-      <View style={{ gap: 16 }}>
+      <YStack gap={16}>
         {banner && <ErrorBanner message={banner} />}
         <FormField
           label="Current password"
@@ -89,7 +89,7 @@ export default function ChangePasswordSection() {
         <Button loading={isLoading} onPress={() => void handleSubmit()}>
           Change password
         </Button>
-      </View>
+      </YStack>
     </SectionCard>
   );
 }

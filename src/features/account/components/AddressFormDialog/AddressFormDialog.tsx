@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import Modal from '@/components/common/Modal/Modal';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import FormField from '@/components/common/FormField/FormField';
 import Button from '@/components/common/Button/Button';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import type { QueryError } from '@/services/axiosBaseQuery';
 import type { Address, AddressInput } from '@/types/account.types';
@@ -83,7 +84,7 @@ function AddressForm({ address, defaults, isFirst, provinces, onClose, onSubmit 
   const suggestions = provinces.filter((p) => p !== form.province);
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       {banner && <ErrorBanner message={banner} />}
       <FormField label="Recipient name" autoComplete="name" textContentType="name" value={form.recipientName} onChangeText={set('recipientName')} error={errors.recipientName} />
       <FormField
@@ -123,17 +124,19 @@ function AddressForm({ address, defaults, isFirst, provinces, onClose, onSubmit 
         error={errors.province}
         hint={
           suggestions.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            <XStack flexWrap="wrap" gap={6}>
               {suggestions.map((province) => (
-                <Pressable
+                <PressableScale
                   key={province}
                   onPress={() => set('province')(province)}
                   style={{ borderRadius: 999, borderWidth: 1, borderColor: colors.charcoal20, paddingHorizontal: 10, paddingVertical: 4 }}
                 >
-                  <Text style={{ fontSize: 12, color: colors.charcoal70 }}>{province}</Text>
-                </Pressable>
+                  <Text fontSize={12} color="charcoal70">
+                    {province}
+                  </Text>
+                </PressableScale>
               ))}
-            </View>
+            </XStack>
           ) : undefined
         }
       />
@@ -147,7 +150,7 @@ function AddressForm({ address, defaults, isFirst, provinces, onClose, onSubmit 
           Set as default address
         </Checkbox>
         {lockedDefault && (
-          <Text style={{ marginLeft: 30, fontSize: 12, color: colors.charcoal50 }}>
+          <Text ml={30} fontSize={12} color="charcoal50" text="left">
             {isFirst
               ? 'Your first address is always the default.'
               : 'This is your default address. To change it, set another address as default.'}
@@ -155,12 +158,12 @@ function AddressForm({ address, defaults, isFirst, provinces, onClose, onSubmit 
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+      <XStack justify="flex-end" gap={8}>
         <Button variant="ghost" onPress={onClose}>
           Cancel
         </Button>
         <Button onPress={handleSubmit}>{address ? 'Save address' : 'Add address'}</Button>
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }

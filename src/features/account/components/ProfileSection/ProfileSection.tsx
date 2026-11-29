@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { Pencil } from 'lucide-react-native';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
@@ -99,7 +99,7 @@ export default function ProfileSection({ user }: { user: AuthUser }) {
       }
     >
       {editing ? (
-        <View style={{ gap: 16 }}>
+        <YStack gap={16}>
           {banner && <ErrorBanner message={banner} />}
           <FormField label="Full name" autoComplete="name" textContentType="name" value={form.fullName} onChangeText={set('fullName')} error={errors.fullName} />
           <FormField
@@ -122,29 +122,31 @@ export default function ProfileSection({ user }: { user: AuthUser }) {
             onChangeText={set('phone')}
             error={errors.phone}
           />
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <XStack justify="flex-end" gap={8}>
             <Button variant="ghost" onPress={() => setEditing(false)}>
               Cancel
             </Button>
             <Button disabled={!changed} onPress={handleSubmit}>
               Save changes
             </Button>
-          </View>
-        </View>
+          </XStack>
+        </YStack>
       ) : (
         <View>
           {rows.map(([label, value], i) => (
             <View
               key={label}
-              style={{
-                gap: 2,
-                paddingVertical: 10,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: colors.charcoal10,
-              }}
+              gap={2}
+              py={10}
+              borderTopWidth={i === 0 ? 0 : 1}
+              borderTopColor="charcoal10"
             >
-              <Text style={{ fontSize: 13, color: colors.charcoal60 }}>{label}</Text>
-              <Text style={{ fontSize: 15, color: colors.charcoal }}>{value}</Text>
+              <Text fontSize={13} color="charcoal60" text="left">
+                {label}
+              </Text>
+              <Text fontSize={15} color="charcoal" text="left">
+                {value}
+              </Text>
             </View>
           ))}
         </View>

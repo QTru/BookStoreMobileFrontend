@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { XStack, YStack } from 'tamagui';
 import { ShieldCheck } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
@@ -70,7 +70,7 @@ function PasswordForm({ request, onClose }: { request: PasswordRequest; onClose:
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <YStack gap={16}>
       <FormField
         label="Current password"
         password
@@ -86,7 +86,7 @@ function PasswordForm({ request, onClose }: { request: PasswordRequest; onClose:
         }}
         error={error}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+      <XStack justify="flex-end" gap={8}>
         <Button variant="ghost" onPress={onClose}>
           Cancel
         </Button>
@@ -98,7 +98,7 @@ function PasswordForm({ request, onClose }: { request: PasswordRequest; onClose:
         >
           {request.confirmLabel}
         </Button>
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }

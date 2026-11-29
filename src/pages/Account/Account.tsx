@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { ChevronRight, Heart, LogOut, Package, ShieldCheck, UserRound } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -11,6 +11,7 @@ import ChangePasswordSection from '@/features/account/components/ChangePasswordS
 import Screen from '@/components/common/Screen/Screen';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Button from '@/components/common/Button/Button';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
@@ -42,14 +43,14 @@ export default function Account() {
           title="Your account"
           text="Log in to see your orders, wishlist and saved addresses."
           action={
-            <View style={{ gap: 8 }}>
+            <YStack gap={8}>
               <Button fullWidth onPress={() => router.push(loginPath('/account') as never)}>
                 Log in
               </Button>
               <Button fullWidth variant="outline" onPress={() => router.push('/register?redirect=%2Faccount' as never)}>
                 Create an account
               </Button>
-            </View>
+            </YStack>
           }
         />
       </Screen>
@@ -71,42 +72,36 @@ function AccountContent() {
 
   return (
     <Screen gap={16}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.white }}>{initials(user.fullName)}</Text>
+      <XStack items="center" gap={14}>
+        <View w={56} h={56} rounded={28} items="center" justify="center" bg="accent">
+          <Text fontSize={18} fontWeight="700" color="white">
+            {initials(user.fullName)}
+          </Text>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 24, fontWeight: '700', color: colors.charcoal }}>
+        <View flex={1}>
+          <Text numberOfLines={1} role="heading" style={{ fontFamily: serifFont }} fontSize={24} fontWeight="700" color="charcoal">
             {user.fullName}
           </Text>
-          <Text numberOfLines={2} style={{ fontSize: 13, color: colors.charcoal60 }}>
+          <Text numberOfLines={2} fontSize={13} color="charcoal60">
             {user.email} · Member since {memberSince(user.createdAt)}
             {user.role === 'ADMIN' && ' · Administrator'}
           </Text>
         </View>
-      </View>
+      </XStack>
 
-      <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10 }}>
+      <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" overflow="hidden">
         {LINKS.map(({ label, href, icon: Icon }, i) => (
-          <Pressable
-            key={href}
-            onPress={() => router.push(href as never)}
-            accessibilityRole="link"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              padding: 14,
-              borderTopWidth: i === 0 ? 0 : 1,
-              borderTopColor: colors.charcoal10,
-            }}
-          >
-            <Icon size={18} color={colors.forest} />
-            <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.charcoal }}>{label}</Text>
-            <ChevronRight size={18} color={colors.charcoal50} />
-          </Pressable>
+          <PressableScale key={href} onPress={() => router.push(href as never)} accessibilityRole="link" pressedScale={0.99}>
+            <XStack items="center" gap={12} p={14} borderTopWidth={i === 0 ? 0 : 1} borderTopColor="charcoal10">
+              <Icon size={18} color={colors.forest} />
+              <Text flex={1} fontSize={15} fontWeight="600" color="charcoal" text="left">
+                {label}
+              </Text>
+              <ChevronRight size={18} color={colors.charcoal50} />
+            </XStack>
+          </PressableScale>
         ))}
-      </View>
+      </YStack>
 
       {user.role === 'ADMIN' && (
         <Button fullWidth onPress={() => router.push('/admin' as never)} icon={<ShieldCheck size={18} color={colors.white} />}>

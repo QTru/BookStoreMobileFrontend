@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { YStack } from 'tamagui';
 import { MapPinned, Plus } from 'lucide-react-native';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
@@ -90,14 +90,14 @@ export default function AddressBook({ user }: { user: AuthUser }) {
       subtitle={`Your default address is used first at checkout. Up to ${MAX_ADDRESSES} addresses.`}
     >
       {isLoading ? (
-        <View style={{ gap: 12 }}>
+        <YStack gap={12}>
           <Skeleton height={130} radius={10} />
           <Skeleton height={130} radius={10} />
-        </View>
+        </YStack>
       ) : error ? (
         <ErrorBanner message={error.message ?? 'Could not load addresses'} onRetry={() => void refetch()} />
       ) : (
-        <View style={{ gap: 12 }}>
+        <YStack gap={12}>
           {addresses.map((address) => (
             <AddressCard
               key={address.id}
@@ -126,7 +126,7 @@ export default function AddressBook({ user }: { user: AuthUser }) {
                 ? 'No saved addresses yet. Add one'
                 : 'Add new address'}
           </Button>
-        </View>
+        </YStack>
       )}
 
       <AddressFormDialog
