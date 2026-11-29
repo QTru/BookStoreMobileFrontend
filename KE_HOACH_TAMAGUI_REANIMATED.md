@@ -97,7 +97,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P36 `refactor(admin)` — Suppliers + SupplierForm.
 - [x] P37 `refactor(admin)` — Shipments + ShipmentDialog (**chưa từng rà soát**, kiểm thử kỹ).
 - [x] P38 `refactor(admin)` — StockReceipts danh sách + chi tiết (**kiểm thử kỹ**).
-- [ ] P39 `refactor(admin)` — StockReceipt tạo/sửa: ReceiptForm, "+ New supplier" (**kiểm thử kỹ**).
+- [x] P39 `refactor(admin)` — StockReceipt tạo/sửa: ReceiptForm, "+ New supplier" (**kiểm thử kỹ**).
 
 **Hoàn thiện**
 - [ ] P40 `chore(cleanup)` — xóa shim `colors.ts` và code chết, rà lint toàn bộ, offline/empty/error, pull-to-refresh, safe area, trợ năng.

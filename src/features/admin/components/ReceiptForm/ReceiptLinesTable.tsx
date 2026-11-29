@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import BookCover from '@/components/common/BookCover/BookCover';
 import FormField from '@/components/common/FormField/FormField';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
@@ -29,7 +30,7 @@ export default function ReceiptLinesTable({
     // An untouched unit cost shows what the cover price and discount work out to.
     const value = key === 'cost' && !line.manual ? calculatedCost(line.cover, line.discount) : line[key];
     return (
-      <View style={{ flex: 1 }}>
+      <View flex={1}>
         <FormField
           label={label}
           accessibilityLabel={`${label}: ${line.title}, ${line.sku}`}
@@ -46,21 +47,22 @@ export default function ReceiptLinesTable({
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <YStack gap={12}>
       {lines.map((line) => (
-        <View
-          key={line.variantId}
-          style={{ gap: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.charcoal10, backgroundColor: colors.white, padding: 12 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <YStack key={line.variantId} gap={12} rounded={10} borderWidth={1} borderColor="charcoal10" bg="white" p={12}>
+          <XStack items="flex-start" gap={12}>
             <BookCover src={line.coverImageUrl} title={line.title} iconSize={14} style={{ width: 40, borderRadius: 4 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{line.title}</Text>
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+            <YStack flex={1}>
+              <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
+                {line.title}
+              </Text>
+              <Text fontSize={12} color="charcoal60" text="left">
                 {line.sku} · {FORMAT_LABELS[line.format]}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>In stock: {line.stock.toLocaleString()}</Text>
-            </View>
+              <Text fontSize={12} color="charcoal60" text="left">
+                In stock: {line.stock.toLocaleString()}
+              </Text>
+            </YStack>
             <Pressable
               onPress={() => onRemove(line.variantId)}
               disabled={busy}
@@ -71,16 +73,16 @@ export default function ReceiptLinesTable({
             >
               <Trash2 size={18} color={colors.red600} />
             </Pressable>
-          </View>
+          </XStack>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <XStack gap={10}>
             {field(line, 'quantity', 'Qty', true)}
             {field(line, 'discount', 'Discount %')}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          </XStack>
+          <XStack gap={10}>
             {field(line, 'cover', 'Cover price')}
             {field(line, 'cost', 'Unit cost')}
-          </View>
+          </XStack>
           {line.manual && (
             <Pressable
               disabled={busy}
@@ -89,19 +91,21 @@ export default function ReceiptLinesTable({
               hitSlop={8}
               style={{ alignSelf: 'flex-start' }}
             >
-              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest, textDecorationLine: 'underline' }}>
+              <Text fontSize={13} fontWeight="600" color="forest" textDecorationLine="underline">
                 Use calculated cost
               </Text>
             </Pressable>
           )}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 8 }}>
-            <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Amount</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+          <XStack justify="space-between" borderTopWidth={1} borderTopColor="charcoal10" pt={8}>
+            <Text fontSize={14} color="charcoal60">
+              Amount
+            </Text>
+            <Text fontSize={14} fontWeight="700" color="charcoal">
               {formatCurrencyExact((unitCostOf(line) || 0) * (Number(line.quantity) || 0))}
             </Text>
-          </View>
-        </View>
+          </XStack>
+        </YStack>
       ))}
-    </View>
+    </YStack>
   );
 }

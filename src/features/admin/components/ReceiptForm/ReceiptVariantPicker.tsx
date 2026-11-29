@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, TextInput } from 'react-native';
 import { Plus, Search } from 'lucide-react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import BookCover from '@/components/common/BookCover/BookCover';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
@@ -48,17 +49,14 @@ export default function ReceiptVariantPicker({
 
   return (
     <Modal open={open} onClose={onClose} title="Add editions" variant="sheet">
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          borderRadius: 8,
-          borderWidth: focused ? 2 : 1,
-          borderColor: focused ? colors.accent : colors.charcoal20,
-          backgroundColor: colors.white,
-          paddingHorizontal: 12,
-        }}
+      <XStack
+        items="center"
+        gap={8}
+        rounded={8}
+        borderWidth={focused ? 2 : 1}
+        borderColor={focused ? 'accent' : 'charcoal20'}
+        bg="white"
+        px={12}
       >
         <Search size={16} color={colors.charcoal50} />
         <TextInput
@@ -74,48 +72,51 @@ export default function ReceiptVariantPicker({
           autoCorrect={false}
           style={{ flex: 1, paddingVertical: 10, fontSize: 15, color: colors.charcoal }}
         />
-      </View>
+      </XStack>
 
       {searching ? (
-        <View accessibilityRole="progressbar" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <XStack role="status" items="center" gap={8}>
           <ActivityIndicator size="small" color={colors.forest} />
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Searching editions…</Text>
-        </View>
+          <Text fontSize={12} color="charcoal60">
+            Searching editions…
+          </Text>
+        </XStack>
       ) : error ? (
         <ErrorBanner message={adminError(error).message} onRetry={() => void refetch()} />
       ) : (
-        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+        <YStack rounded={8} borderWidth={1} borderColor="charcoal10">
           {variants?.map((variant, i) => {
             const added = selected.has(variant.id);
             return (
-              <View
+              <YStack
                 key={variant.id}
-                style={{
-                  gap: 8,
-                  padding: 12,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: colors.charcoal10,
-                }}
+                gap={8}
+                p={12}
+                borderTopWidth={i === 0 ? 0 : 1}
+                borderTopColor="charcoal10"
               >
-                <View style={{ flexDirection: 'row', gap: 12 }}>
+                <XStack gap={12}>
                   <BookCover src={variant.coverImageUrl} title={variant.title} iconSize={17} style={{ width: 40, borderRadius: 4 }} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{variant.title}</Text>
-                    <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                  <YStack flex={1}>
+                    <Text fontSize={14} fontWeight="700" color="charcoal" text="left">
+                      {variant.title}
+                    </Text>
+                    <Text fontSize={12} color="charcoal60" text="left">
                       {variant.sku} · {FORMAT_LABELS[variant.format]}
                     </Text>
-                    <Text style={{ marginTop: 4, fontSize: 12, color: colors.charcoal60 }}>
-                      In stock {variant.stock.toLocaleString()} · available {(variant.stock - variant.reserved).toLocaleString()} ·
-                      cover {formatCurrencyExact(variant.coverPrice)}
+                    <Text mt={4} fontSize={12} color="charcoal60" text="left">
+                      In stock {variant.stock.toLocaleString()} · available{' '}
+                      {(variant.stock - variant.reserved).toLocaleString()} · cover{' '}
+                      {formatCurrencyExact(variant.coverPrice)}
                     </Text>
                     {variant.lastUnitCost !== null && (
-                      <Text style={{ marginTop: 2, fontSize: 12, color: colors.forest }}>
+                      <Text mt={2} fontSize={12} color="forest" text="left">
                         Last cost from this supplier: {formatCurrencyExact(variant.lastUnitCost)} (discount{' '}
                         {variant.lastDiscount ?? 0}%)
                       </Text>
                     )}
-                  </View>
-                </View>
+                  </YStack>
+                </XStack>
                 <Button
                   variant="outline"
                   size="sm"
@@ -126,19 +127,19 @@ export default function ReceiptVariantPicker({
                 >
                   {added ? 'Add 1 more' : 'Add'}
                 </Button>
-              </View>
+              </YStack>
             );
           })}
           {variants?.length === 0 && (
-            <Text style={{ paddingVertical: 32, textAlign: 'center', fontSize: 14, color: colors.charcoal60 }}>
+            <Text py={32} text="center" fontSize={14} color="charcoal60">
               No physical edition matches your search.
             </Text>
           )}
-        </View>
+        </YStack>
       )}
 
       {(full || variants?.length === 20) && (
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        <Text fontSize={12} color="charcoal60" text="left">
           {full
             ? `Limit of ${MAX_LINES} editions reached. You can still add copies of the ones selected.`
             : 'Showing the first 20: refine your search to see more.'}

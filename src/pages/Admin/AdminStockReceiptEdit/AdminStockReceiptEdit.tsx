@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Text } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
@@ -8,7 +8,6 @@ import { adminError } from '@/features/admin/adminErrors';
 import { AdminPageHeader, AdminScreen, Panel } from '@/features/admin/components/AdminUi/AdminUi';
 import ReceiptForm from '@/features/admin/components/ReceiptForm/ReceiptForm';
 import { useGetAdminReceiptQuery, useGetReceiptLookupsQuery } from '@/features/admin/services/adminApi';
-import { colors } from '@/styles/colors';
 
 /** /admin/stock-receipts/new and /admin/stock-receipts/[id]/edit: loads what the form needs, then shows it. */
 export default function AdminStockReceiptEdit() {
@@ -26,7 +25,17 @@ export default function AdminStockReceiptEdit() {
   if (!validId || error) {
     return (
       <AdminScreen>
-        <ErrorBanner message={!validId ? 'This receipt does not exist.' : adminError(error).message} />
+        <ErrorBanner
+          message={!validId ? 'This receipt does not exist.' : adminError(error).message}
+          onRetry={
+            validId
+              ? () => {
+                  if (receipt.error) void receipt.refetch();
+                  if (lookups.error) void lookups.refetch();
+                }
+              : undefined
+          }
+        />
       </AdminScreen>
     );
   }
@@ -43,7 +52,9 @@ export default function AdminStockReceiptEdit() {
       <AdminScreen>
         <AdminPageHeader title={code} />
         <Panel title="Read only">
-          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>Only a draft can be edited.</Text>
+          <Text fontSize={14} color="charcoal70" text="left">
+            Only a draft can be edited.
+          </Text>
           <Button variant="outline" onPress={() => router.replace(`/admin/stock-receipts/${receiptId}`)}>
             View the receipt
           </Button>

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { router, usePreventRemove } from 'expo-router';
 import { Check, Inbox, Plus } from 'lucide-react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import SelectField from '@/components/common/SelectField/SelectField';
@@ -81,6 +82,9 @@ export default function ReceiptForm({
     }),
   );
 
+  /** The banner sits at the top of a long form: a toast makes sure a failure is seen from the buttons below. */
+  const warn = (message: string) => dispatch(showToast({ tone: 'warning', message }));
+
   const edited = () => {
     setDirty(true);
     setErrors({});
@@ -129,8 +133,10 @@ export default function ReceiptForm({
     }
     if (!Number.isFinite(total) || total > MAX_MONEY) next.items = 'The receipt value is above the supported limit.';
     setErrors(next);
-    setBanner(Object.keys(next).length ? 'Review the highlighted fields.' : null);
-    return Object.keys(next).length === 0;
+    const ok = Object.keys(next).length === 0;
+    setBanner(ok ? null : 'Review the highlighted fields.');
+    if (!ok) warn('Review the highlighted fields.');
+    return ok;
   };
 
   /** `receive` = also confirm, so the copies go into stock. */
@@ -172,6 +178,7 @@ export default function ReceiptForm({
       const failure = adminError(caught);
       setBanner(failure.message);
       setConflict(failure.status === 409);
+      warn(failure.message);
     } finally {
       sending.current = false;
     }
@@ -183,14 +190,14 @@ export default function ReceiptForm({
       title: 'Confirm stock receipt?',
       confirmLabel: 'Confirm and receive',
       message: (
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+        <Text fontSize={14} color="charcoal70">
           Receive{' '}
-          <Text style={{ fontWeight: '700' }}>
+          <Text fontWeight="700">
             {copies.toLocaleString()} {copies === 1 ? 'copy' : 'copies'} in {lines.length}{' '}
             {lines.length === 1 ? 'edition' : 'editions'}
           </Text>{' '}
-          from {supplier?.name}, worth <Text style={{ fontWeight: '700' }}>{formatCurrencyExact(total)}</Text>. The stock
-          goes up at once, and the receipt can no longer be edited or cancelled.
+          from {supplier?.name}, worth <Text fontWeight="700">{formatCurrencyExact(total)}</Text>. The stock goes up at
+          once, and the receipt can no longer be edited or cancelled.
         </Text>
       ),
       run: () => save(true),
@@ -217,16 +224,16 @@ export default function ReceiptForm({
     <AdminScreen>
       <AdminPageHeader title={initial ? 'Edit stock receipt' : 'New stock receipt'} description={initial?.code} />
       {banner && (
-        <View style={{ gap: 6 }}>
+        <YStack gap={6}>
           <ErrorBanner message={banner} />
           {conflict && initial && (
             <Pressable onPress={askToReload} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.red700, textDecorationLine: 'underline' }}>
+              <Text fontSize={14} fontWeight="700" color="red700" textDecorationLine="underline">
                 Reload receipt
               </Text>
             </Pressable>
           )}
-        </View>
+        </YStack>
       )}
 
       <Panel title="Delivery">
@@ -252,15 +259,21 @@ export default function ReceiptForm({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', opacity: busy ? 0.5 : 1 }}
         >
           <Plus size={14} color={colors.forest} />
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest }}>New supplier</Text>
+          <Text fontSize={13} fontWeight="600" color="forest">
+            New supplier
+          </Text>
         </Pressable>
         {supplier && (supplier.address || supplier.phone || supplier.taxCode) && (
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
-            {[supplier.address, supplier.phone, supplier.taxCode && `Tax code ${supplier.taxCode}`].filter(Boolean).join(' · ')}
+          <Text fontSize={12} color="charcoal60" text="left">
+            {[supplier.address, supplier.phone, supplier.taxCode && `Tax code ${supplier.taxCode}`]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         )}
         {lines.length > 0 && (
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>After changing the supplier, check the prices below.</Text>
+          <Text fontSize={12} color="charcoal60" text="left">
+            After changing the supplier, check the prices below.
+          </Text>
         )}
         <SelectField
           label="Purchase type"
@@ -302,32 +315,30 @@ export default function ReceiptForm({
         }
       >
         {errors.items && (
-          <Text accessibilityRole="alert" style={{ fontSize: 14, color: colors.red600 }}>
+          <Text role="alert" fontSize={14} color="red600" text="left">
             {errors.items}
           </Text>
         )}
         {lines.length === 0 ? (
-          <View
-            style={{
-              alignItems: 'center',
-              gap: 8,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderStyle: 'dashed',
-              borderColor: colors.charcoal20,
-              paddingHorizontal: 16,
-              paddingVertical: 28,
-            }}
+          <YStack
+            items="center"
+            gap={8}
+            rounded={8}
+            borderWidth={1}
+            borderStyle="dashed"
+            borderColor="charcoal20"
+            px={16}
+            py={28}
           >
             <Inbox size={28} color={colors.forest40} />
-            <Text style={{ fontSize: 14, color: colors.charcoal60 }}>
+            <Text fontSize={14} color="charcoal60" text="center">
               {supplierId ? 'No editions added yet.' : 'Choose a supplier to add editions.'}
             </Text>
-          </View>
+          </YStack>
         ) : (
           <>
             <ReceiptLinesTable lines={lines} errors={errors} busy={busy} onChange={changeLine} onRemove={removeLine} />
-            <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+            <Text fontSize={12} color="charcoal60" text="left">
               Prices are in VND. The unit cost is the cover price less the discount; type over it to set another.
             </Text>
           </>
@@ -335,14 +346,18 @@ export default function ReceiptForm({
       </Panel>
 
       <Panel>
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>
+        <Text fontSize={14} color="charcoal60" text="left">
           {lines.length} {lines.length === 1 ? 'edition' : 'editions'} · {copies.toLocaleString()}{' '}
           {copies === 1 ? 'copy' : 'copies'}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Receipt value</Text>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.forest }}>{formatCurrencyExact(total)}</Text>
-        </View>
+        <XStack items="baseline" justify="space-between">
+          <Text fontSize={14} fontWeight="700" color="charcoal">
+            Receipt value
+          </Text>
+          <Text fontSize={18} fontWeight="700" color="forest">
+            {formatCurrencyExact(total)}
+          </Text>
+        </XStack>
         <Button
           fullWidth
           disabled={busy || lines.length === 0}
