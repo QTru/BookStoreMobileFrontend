@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
 import { Banknote, RotateCcw, ShieldCheck, Truck, type LucideIcon } from 'lucide-react-native';
+import { Text, View, XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 const PERKS: { icon: LucideIcon; title: string; text: string }[] = [
@@ -11,32 +11,33 @@ const PERKS: { icon: LucideIcon; title: string; text: string }[] = [
 
 export default function ServicePerks() {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+    <XStack flexWrap="wrap" gap={12}>
       {PERKS.map(({ icon: Icon, title, text }) => (
-        <View
+        <XStack
           key={title}
-          style={{
-            flexBasis: '47%',
-            flexGrow: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: colors.charcoal10,
-            backgroundColor: colors.white,
-            padding: 12,
-          }}
+          w={'47%' as never}
+          grow={1}
+          items="center"
+          gap={10}
+          rounded={8}
+          borderWidth={1}
+          borderColor="charcoal10"
+          bg="white"
+          p={12}
         >
-          <View style={{ borderRadius: 999, backgroundColor: 'rgba(217,119,54,0.1)', padding: 8 }}>
+          <View rounded={999} bg={'rgba(217,119,54,0.1)' as never} p={8}>
             <Icon size={20} color={colors.accent} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{title}</Text>
-            <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{text}</Text>
+          <View flex={1}>
+            <Text fontSize={14} fontWeight="600" color="charcoal" text="left">
+              {title}
+            </Text>
+            <Text fontSize={12} color="charcoal60" text="left">
+              {text}
+            </Text>
           </View>
-        </View>
+        </XStack>
       ))}
-    </View>
+    </XStack>
   );
 }

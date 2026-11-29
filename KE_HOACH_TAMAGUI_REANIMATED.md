@@ -71,7 +71,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 **Màn khách hàng** (mỗi màn một commit: giao diện Tamagui/Reanimated + polling + tracking của màn đó; đối chiếu file web tương ứng)
 - [x] P13 `refactor(login)` — Login + Register (mẫu chuẩn, `routeFieldError`).
 - [x] P14 `refactor(account)` — Account: hồ sơ, đổi mật khẩu, sổ địa chỉ.
-- [ ] P15 `feat(home)` — Home + **ForYouShelf** + impression + polling shelf.
+- [x] P15 `feat(home)` — Home + **ForYouShelf** + impression + polling shelf.
 - [ ] P16 `refactor(catalogue)` — Catalogue, FilterDrawer = Sheet, SEARCH/FILTER/SORT, polling, impression/click.
 - [ ] P17 `feat(book-detail)` — BookDetail + **SimilarBooksShelf** + `useDwell` (VIEW) + PurchaseBar + FormatPicker.
 - [ ] P18 `refactor(wishlist)` — Wishlist (nút tim "pop").

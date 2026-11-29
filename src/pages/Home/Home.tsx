@@ -6,6 +6,9 @@ import HeroSection from '@/features/home/components/HeroSection/HeroSection';
 import ServicePerks from '@/features/home/components/ServicePerks/ServicePerks';
 import BookShelf from '@/features/home/components/BookShelf/BookShelf';
 import CategoryGrid from '@/features/home/components/CategoryGrid/CategoryGrid';
+import { ForYouShelf } from '@/features/recommendations';
+import { HOME_POLL_MS } from '@/config/env';
+import { usePolling } from '@/hooks/usePolling';
 
 type CatalogueView = ReturnType<typeof catalogueLink>;
 
@@ -19,7 +22,7 @@ const SHELVES = {
 } satisfies Record<string, CatalogueView>;
 
 function CatalogueShelf({ title, shelf }: { title: string; shelf: CatalogueView }) {
-  const { data, isLoading, error, refetch } = useSearchBooksQuery(shelf.query);
+  const { data, isLoading, error, refetch } = useSearchBooksQuery(shelf.query, usePolling(HOME_POLL_MS));
   return (
     <BookShelf
       title={title}
@@ -39,6 +42,7 @@ export default function Home() {
     <Screen gap={32}>
       <HeroSection />
       <ServicePerks />
+      <ForYouShelf />
       <CatalogueShelf title="Bestsellers" shelf={SHELVES.bestsellers} />
       <CategoryGrid categories={categories} />
       <CatalogueShelf title="New arrivals" shelf={SHELVES.newArrivals} />

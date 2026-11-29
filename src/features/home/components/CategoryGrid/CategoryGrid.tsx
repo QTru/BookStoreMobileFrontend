@@ -1,8 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
+import { Text, View, XStack } from 'tamagui';
 import type { CategoryOption } from '@/types/catalogue.types';
 import { catalogueLink } from '@/features/catalogue/hooks/useCatalogueFilters';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
@@ -24,39 +25,31 @@ export default function CategoryGrid({ categories }: CategoryGridProps) {
 
   return (
     <View>
-      <Text accessibilityRole="header" style={{ marginBottom: 12, fontFamily: serifFont, fontSize: 22, fontWeight: '700', color: colors.charcoal }}>
+      <Text role="heading" mb={12} style={{ fontFamily: serifFont }} fontSize={22} fontWeight="700" color="charcoal">
         Shop by category
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <XStack flexWrap="wrap" gap={12}>
         {roots.map((category) => (
-          <Pressable
+          <PressableScale
             key={category.id}
             onPress={() => router.push(catalogueLink({ categoryIds: [category.id] }).to as never)}
             accessibilityRole="link"
-            style={{
-              flexBasis: '47%',
-              flexGrow: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              borderRadius: 8,
-              backgroundColor: colors.forest05,
-              padding: 14,
-            }}
+            style={{ flexBasis: '47%', flexGrow: 1 }}
           >
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: serifFont, fontWeight: '700', color: colors.charcoal }}>
-                {category.name}
-              </Text>
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
-                {category.bookCount} {category.bookCount === 1 ? 'book' : 'books'}
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.forest} />
-          </Pressable>
+            <XStack items="center" justify="space-between" gap={8} rounded={8} bg="forest05" p={14}>
+              <View flex={1}>
+                <Text numberOfLines={1} style={{ fontFamily: serifFont }} fontWeight="700" color="charcoal" text="left">
+                  {category.name}
+                </Text>
+                <Text fontSize={12} color="charcoal60" text="left">
+                  {category.bookCount} {category.bookCount === 1 ? 'book' : 'books'}
+                </Text>
+              </View>
+              <ChevronRight size={18} color={colors.forest} />
+            </XStack>
+          </PressableScale>
         ))}
-      </View>
+      </XStack>
     </View>
   );
 }

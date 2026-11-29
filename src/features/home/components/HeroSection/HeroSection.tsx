@@ -1,33 +1,42 @@
-import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import SearchBar from '@/components/common/SearchBar/SearchBar';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
+import { catalogueLink } from '@/features/catalogue/hooks/useCatalogueFilters';
+import { trackSearch } from '@/features/tracking';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
 export default function HeroSection() {
+  // A finished search is reported, then the catalogue opens on it (what SearchBar does by default).
+  const handleSearch = (q: string) => {
+    trackSearch(q, 'submit');
+    router.push(catalogueLink({ q }).to as never);
+  };
+
   return (
-    <View style={{ borderRadius: 16, backgroundColor: colors.forest, paddingHorizontal: 20, paddingVertical: 28 }}>
-      <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 2, textTransform: 'uppercase', color: colors.accent }}>
+    <YStack rounded={16} bg="forest" px={20} py={28}>
+      <Text fontSize={12} fontWeight="600" letterSpacing={2} textTransform="uppercase" color="accent">
         Online bookstore
       </Text>
-      <Text style={{ marginTop: 10, fontFamily: serifFont, fontSize: 32, fontWeight: '700', lineHeight: 38, color: colors.paper }}>
+      <Text mt={10} style={{ fontFamily: serifFont }} fontSize={32} fontWeight="700" lineHeight={38} color="paper">
         Find your next favourite read
       </Text>
-      <Text style={{ marginTop: 12, fontSize: 15, lineHeight: 22, color: colors.paper70 }}>
+      <Text mt={12} fontSize={15} lineHeight={22} color="paper70">
         Thousands of titles in print, e-book and audiobook, delivered to your door or straight to your device.
       </Text>
-      <View style={{ marginTop: 20 }}>
-        <SearchBar variant="hero" />
+      <View mt={20}>
+        <SearchBar variant="hero" onSubmit={handleSearch} />
       </View>
-      <Pressable
-        onPress={() => router.push('/catalogue' as never)}
-        accessibilityRole="link"
-        style={{ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}
-      >
-        <Text style={{ fontWeight: '600', color: colors.paper }}>Browse the catalogue</Text>
-        <ArrowRight size={18} color={colors.paper} />
-      </Pressable>
-    </View>
+      <PressableScale onPress={() => router.push('/catalogue' as never)} accessibilityRole="link" style={{ marginTop: 18, alignSelf: 'flex-start' }}>
+        <XStack items="center" gap={8}>
+          <Text fontWeight="600" color="paper">
+            Browse the catalogue
+          </Text>
+          <ArrowRight size={18} color={colors.paper} />
+        </XStack>
+      </PressableScale>
+    </YStack>
   );
 }

@@ -1,11 +1,12 @@
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable } from 'react-native';
 import { router } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, View, XStack } from 'tamagui';
 import BookCard from '@/features/catalogue/components/BookCard/BookCard';
 import BookCardSkeleton from '@/features/catalogue/components/BookCard/BookCardSkeleton';
 import { useImpressions } from '@/features/tracking';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import type { BookSummary } from '@/types/catalogue.types';
-import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
 interface BookShelfProps {
@@ -33,17 +34,19 @@ export default function BookShelf({ title, books, loading, error, onRetry, viewA
   if (!loading && !error && books.length === 0) return null;
 
   return (
-    <View>
-      <View style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 22, fontWeight: '700', color: colors.charcoal }}>
+    <Animated.View entering={FadeInDown.duration(220)}>
+      <XStack mb={12} items="flex-end" justify="space-between" gap={16}>
+        <Text role="heading" style={{ fontFamily: serifFont }} fontSize={22} fontWeight="700" color="charcoal">
           {title}
         </Text>
         {viewAllTo && (
           <Pressable onPress={() => router.push(viewAllTo as never)} accessibilityRole="link" hitSlop={8}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>View all</Text>
+            <Text fontSize={14} fontWeight="600" color="accent">
+              View all
+            </Text>
           </Pressable>
         )}
-      </View>
+      </XStack>
 
       {/* Each shelf fails on its own; the other shelves keep working. */}
       {error && books.length === 0 ? (
@@ -82,10 +85,10 @@ export default function BookShelf({ title, books, loading, error, onRetry, viewA
           contentContainerStyle={{ paddingHorizontal: 16 }}
         />
       )}
-    </View>
+    </Animated.View>
   );
 }
 
 function Separator() {
-  return <View style={{ width: 12 }} />;
+  return <View w={12} />;
 }
