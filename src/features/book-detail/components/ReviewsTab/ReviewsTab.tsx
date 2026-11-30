@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
 import { BadgeCheck, MessageSquare, PenLine } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { useRequireAuth } from '@/features/auth/hooks/useRequireAuth';
@@ -24,32 +24,38 @@ const plural = (count: number) => `${count} ${count === 1 ? 'review' : 'reviews'
 
 function RatingSummaryPanel({ rating }: { rating: RatingSummary }) {
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <Text style={{ fontFamily: serifFont, fontSize: 44, fontWeight: '700', color: colors.charcoal }}>
+    <YStack gap={12}>
+      <XStack items="flex-end" gap={12}>
+        <Text style={{ fontFamily: serifFont }} fontSize={44} fontWeight="700" color="charcoal">
           {rating.avgRating.toFixed(1)}
         </Text>
-        <View style={{ paddingBottom: 6, gap: 4 }}>
+        <YStack pb={6} gap={4}>
           <StarRating rating={rating.avgRating} size={18} />
-          <Text style={{ fontSize: 13, color: colors.charcoal60 }}>{plural(rating.reviewCount)}</Text>
-        </View>
-      </View>
-      <View style={{ gap: 6 }}>
+          <Text fontSize={13} color="charcoal60">
+            {plural(rating.reviewCount)}
+          </Text>
+        </YStack>
+      </XStack>
+      <YStack gap={6}>
         {[5, 4, 3, 2, 1].map((star) => {
           const count = rating.countsByStar[String(star)] ?? 0;
           const percent = rating.reviewCount === 0 ? 0 : (count / rating.reviewCount) * 100;
           return (
-            <View key={star} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ width: 48, fontSize: 13, color: colors.charcoal60 }}>{star} star</Text>
-              <View style={{ flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.charcoal10 }}>
-                <View style={{ width: `${percent}%`, height: '100%', borderRadius: 4, backgroundColor: colors.amber500 }} />
+            <XStack key={star} items="center" gap={8}>
+              <Text w={48} fontSize={13} color="charcoal60" text="left">
+                {star} star
+              </Text>
+              <View flex={1} h={8} rounded={4} overflow="hidden" bg="charcoal10">
+                <View w={`${percent}%` as never} h="100%" rounded={4} bg="amber500" />
               </View>
-              <Text style={{ width: 24, textAlign: 'right', fontSize: 13, color: colors.charcoal60 }}>{count}</Text>
-            </View>
+              <Text w={24} text="right" fontSize={13} color="charcoal60">
+                {count}
+              </Text>
+            </XStack>
           );
         })}
-      </View>
-    </View>
+      </YStack>
+    </YStack>
   );
 }
 
@@ -68,7 +74,9 @@ function WriteReviewButton() {
       }}
       style={{ borderColor: colors.forest }}
     >
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest }}>Write a review</Text>
+      <Text fontSize={13} fontWeight="600" color="forest">
+        Write a review
+      </Text>
     </Button>
   );
 }
@@ -78,54 +86,58 @@ export default function ReviewsTab({ slug, rating }: ReviewsTabProps) {
 
   if (rating.reviewCount === 0) {
     return (
-      <View style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
+      <YStack items="center" gap={8} py={24}>
         <MessageSquare size={32} color={colors.charcoal20} />
-        <Text style={{ fontWeight: '600', color: colors.charcoal }}>No reviews yet</Text>
-        <Text style={{ fontSize: 14, textAlign: 'center', color: colors.charcoal60 }}>
+        <Text fontWeight="600" color="charcoal">
+          No reviews yet
+        </Text>
+        <Text fontSize={14} text="center" color="charcoal60">
           Be the first to share your thoughts after reading this book.
         </Text>
-        <View style={{ marginTop: 8 }}>
+        <View mt={8}>
           <WriteReviewButton />
         </View>
-      </View>
+      </YStack>
     );
   }
 
   return (
-    <View style={{ gap: 20 }}>
+    <YStack gap={20}>
       <RatingSummaryPanel rating={rating} />
       <WriteReviewButton />
 
       {loading ? (
-        <View style={{ gap: 12 }}>
+        <YStack gap={12}>
           <Skeleton height={80} radius={8} />
           <Skeleton height={80} radius={8} />
-        </View>
+        </YStack>
       ) : (
         <View>
           {reviews.map((review, index) => (
-            <View
-              key={review.id}
-              style={{
-                gap: 6,
-                paddingVertical: 14,
-                borderTopWidth: index === 0 ? 0 : 1,
-                borderTopColor: colors.charcoal10,
-              }}
-            >
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4 }}>
-                <Text style={{ fontWeight: '600', color: colors.charcoal }}>{review.reviewerName}</Text>
+            <YStack key={review.id} gap={6} py={14} borderTopWidth={index === 0 ? 0 : 1} borderTopColor="charcoal10">
+              <XStack flexWrap="wrap" items="center" columnGap={12} rowGap={4}>
+                <Text fontWeight="600" color="charcoal">
+                  {review.reviewerName}
+                </Text>
                 {review.verifiedPurchase && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <XStack items="center" gap={4}>
                     <BadgeCheck size={14} color={colors.green700} />
-                    <Text style={{ fontSize: 12, color: colors.green700 }}>Verified purchase</Text>
-                  </View>
+                    <Text fontSize={12} color="green700">
+                      Verified purchase
+                    </Text>
+                  </XStack>
                 )}
-                <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{formatDate(review.createdAt)}</Text>
-              </View>
+                <Text fontSize={12} color="charcoal50">
+                  {formatDate(review.createdAt)}
+                </Text>
+              </XStack>
               <StarRating rating={review.rating} />
-              {review.comment && <Text style={{ fontSize: 14, lineHeight: 20, color: colors.charcoal }}>{review.comment}</Text>}
-            </View>
+              {review.comment && (
+                <Text fontSize={14} lineHeight={20} color="charcoal" text="left">
+                  {review.comment}
+                </Text>
+              )}
+            </YStack>
           ))}
         </View>
       )}
@@ -136,6 +148,6 @@ export default function ReviewsTab({ slug, rating }: ReviewsTabProps) {
           Show more reviews
         </Button>
       )}
-    </View>
+    </YStack>
   );
 }

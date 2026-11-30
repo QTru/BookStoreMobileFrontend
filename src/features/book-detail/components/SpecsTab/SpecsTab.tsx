@@ -1,7 +1,6 @@
-import { Text, View } from 'react-native';
+import { Text, View, XStack } from 'tamagui';
 import type { AuthorRole, BookDetail, Variant } from '@/types/bookDetail.types';
 import { FORMAT_LABELS, languageLabel } from '@/features/catalogue/catalogueLabels';
-import { colors } from '@/styles/colors';
 import { ROLE_LABELS, formatFileSize, isDigital } from '../../bookDetailLabels';
 
 type Row = [label: string, value: string | number | null];
@@ -45,13 +44,14 @@ export default function SpecsTab({ book, variant }: SpecsTabProps) {
       {rows
         .filter(([, value]) => value !== null && value !== '')
         .map(([label, value]) => (
-          <View
-            key={label}
-            style={{ flexDirection: 'row', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.charcoal10, paddingVertical: 10 }}
-          >
-            <Text style={{ width: 120, fontSize: 14, color: colors.charcoal60 }}>{label}</Text>
-            <Text style={{ flex: 1, fontSize: 14, color: colors.charcoal }}>{value}</Text>
-          </View>
+          <XStack key={label} gap={12} borderBottomWidth={1} borderBottomColor="charcoal10" py={10}>
+            <Text w={120} fontSize={14} color="charcoal60" text="left">
+              {label}
+            </Text>
+            <Text flex={1} fontSize={14} color="charcoal" text="left">
+              {value}
+            </Text>
+          </XStack>
         ))}
     </View>
   );

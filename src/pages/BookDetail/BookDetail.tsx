@@ -1,8 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { BookX, ChevronLeft, Heart } from 'lucide-react-native';
+import { BookX, ChevronLeft } from 'lucide-react-native';
 import BookCover from '@/components/common/BookCover/BookCover';
 import StarRating from '@/components/common/StarRating/StarRating';
 import Button from '@/components/common/Button/Button';
@@ -19,7 +21,9 @@ import DetailTabs from '@/features/book-detail/components/DetailTabs/DetailTabs'
 import SpecsTab from '@/features/book-detail/components/SpecsTab/SpecsTab';
 import ReviewsTab from '@/features/book-detail/components/ReviewsTab/ReviewsTab';
 import RelatedBooks from '@/features/book-detail/components/RelatedBooks/RelatedBooks';
-import { useWishlistToggle } from '@/features/wishlist/hooks/useWishlistToggle';
+import HeartButton from '@/features/book-detail/components/HeartButton/HeartButton';
+import { SimilarBooksShelf } from '@/features/recommendations';
+import { useDwell } from '@/features/tracking';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
@@ -28,12 +32,12 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 /** Back arrow (replaces the web breadcrumb) with an optional right-hand slot. */
 function TopBar({ right }: { right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, height: 48 }}>
+    <XStack items="center" justify="space-between" px={8} h={48}>
       <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={{ padding: 8 }}>
         <ChevronLeft size={24} color={colors.charcoal} />
       </Pressable>
       {right}
-    </View>
+    </XStack>
   );
 }
 
@@ -64,7 +68,7 @@ export default function BookDetail() {
     return (
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.paper }}>
         <TopBar />
-        <View style={{ padding: 16 }}>
+        <View p={16}>
           <ErrorBanner message={error?.message ?? 'Failed to load the book.'} onRetry={() => void refetch()} />
         </View>
       </SafeAreaView>
@@ -75,30 +79,13 @@ export default function BookDetail() {
   return <BookDetailView key={slug} book={book} requestedVariant={Number(params.variant)} />;
 }
 
-function HeartButton({ bookId }: { bookId: number }) {
-  // The wishlist belongs to an account: guests log in, then return to this book.
-  const { wishlisted, toggle, isUpdating } = useWishlistToggle(bookId);
-  return (
-    <Pressable
-      onPress={() => void toggle()}
-      disabled={isUpdating}
-      accessibilityRole="button"
-      accessibilityState={{ selected: wishlisted, disabled: isUpdating }}
-      accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-      hitSlop={8}
-      style={{ padding: 8, opacity: isUpdating ? 0.6 : 1 }}
-    >
-      <Heart size={24} color={wishlisted ? colors.accent : colors.charcoal} fill={wishlisted ? colors.accent : 'transparent'} />
-    </Pressable>
-  );
-}
-
 function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requestedVariant: number }) {
   const [activeTab, setActiveTab] = useState('description');
   const [selectedId, setSelectedId] = useState(requestedVariant);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tabsY = useRef(0);
   const related = useGetRelatedBooksQuery(book.slug);
+  const onScroll = useDwell(book.id);
 
   const variant: Variant | undefined = book.variants.find((v) => v.id === selectedId) ?? defaultVariant(book.variants);
 
@@ -123,38 +110,56 @@ function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requ
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <TopBar right={<HeartButton bookId={book.id} />} />
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, gap: 20 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        contentContainerStyle={{ padding: 16, gap: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Breadcrumb categories={book.breadcrumb} />
 
-        <BookCover
-          key={book.coverImageUrl}
-          src={book.coverImageUrl}
-          title={book.title}
-          iconSize={64}
-          style={{ width: 180, alignSelf: 'center', borderRadius: 8 }}
-        />
+        <Animated.View entering={FadeInDown.duration(220)}>
+          <BookCover
+            key={book.coverImageUrl}
+            src={book.coverImageUrl}
+            title={book.title}
+            iconSize={64}
+            style={{ width: 180, alignSelf: 'center', borderRadius: 8 }}
+          />
+        </Animated.View>
 
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 26, fontWeight: '700', lineHeight: 32, color: colors.charcoal }}>
+        <YStack gap={8}>
+          <Text role="heading" style={{ fontFamily: serifFont }} fontSize={26} fontWeight="700" lineHeight={32} color="charcoal" text="left">
             {book.title}
           </Text>
-          {byline !== '' && <Text style={{ fontSize: 15, color: colors.charcoal70 }}>{byline}</Text>}
+          {byline !== '' && (
+            <Text fontSize={15} color="charcoal70" text="left">
+              {byline}
+            </Text>
+          )}
           {book.rating.reviewCount > 0 ? (
-            <Pressable onPress={showReviews} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <StarRating rating={book.rating.avgRating} size={16} />
-              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{book.rating.avgRating.toFixed(1)}</Text>
-              <Text style={{ fontSize: 14, color: colors.charcoal60, textDecorationLine: 'underline' }}>
-                {book.rating.reviewCount} {book.rating.reviewCount === 1 ? 'review' : 'reviews'}
-              </Text>
+            <Pressable onPress={showReviews} accessibilityRole="button">
+              <XStack items="center" gap={8}>
+                <StarRating rating={book.rating.avgRating} size={16} />
+                <Text fontSize={14} fontWeight="600" color="charcoal">
+                  {book.rating.avgRating.toFixed(1)}
+                </Text>
+                <Text fontSize={14} color="charcoal60" textDecorationLine="underline">
+                  {book.rating.reviewCount} {book.rating.reviewCount === 1 ? 'review' : 'reviews'}
+                </Text>
+              </XStack>
             </Pressable>
           ) : (
-            <Text style={{ fontSize: 14, color: colors.charcoal50 }}>No reviews yet</Text>
+            <Text fontSize={14} color="charcoal50" text="left">
+              No reviews yet
+            </Text>
           )}
-        </View>
+        </YStack>
 
         <VariantSelector variants={book.variants} selectedId={variant.id} onSelect={(next) => setSelectedId(next.id)} />
 
-        <PurchasePanel variant={variant} />
+        <PurchasePanel variant={variant} slug={book.slug} title={book.title} />
 
         <View onLayout={(event) => (tabsY.current = event.nativeEvent.layout.y)}>
           <DetailTabs
@@ -165,9 +170,13 @@ function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requ
                 id: 'description',
                 label: 'Description',
                 content: book.description ? (
-                  <Text style={{ fontSize: 15, lineHeight: 23, color: colors.charcoal }}>{book.description}</Text>
+                  <Text fontSize={15} lineHeight={23} color="charcoal" text="left">
+                    {book.description}
+                  </Text>
                 ) : (
-                  <Text style={{ color: colors.charcoal50 }}>No description available.</Text>
+                  <Text color="charcoal50" text="left">
+                    No description available.
+                  </Text>
                 ),
               },
               { id: 'details', label: 'Details', content: <SpecsTab book={book} variant={variant} /> },
@@ -179,6 +188,8 @@ function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requ
             ]}
           />
         </View>
+
+        <SimilarBooksShelf slug={book.slug} />
 
         {related.data && (
           <>
@@ -197,16 +208,16 @@ function BookDetailSkeleton() {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.paper }} accessibilityLabel="Loading book">
       <TopBar />
-      <View style={{ padding: 16, gap: 16 }}>
+      <YStack p={16} gap={16}>
         <Skeleton width={180} height={270} radius={8} style={{ alignSelf: 'center' }} />
         <Skeleton height={28} width="75%" />
         <Skeleton height={16} width="50%" />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <XStack gap={8}>
           <Skeleton width={110} height={60} radius={8} />
           <Skeleton width={110} height={60} radius={8} />
-        </View>
+        </XStack>
         <ActivityIndicator color={colors.accent} />
-      </View>
+      </YStack>
     </SafeAreaView>
   );
 }

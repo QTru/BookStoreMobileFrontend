@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { router } from 'expo-router';
-import { ShoppingCart } from 'lucide-react-native';
+import { BookOpenText, ShoppingCart } from 'lucide-react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import type { Variant } from '@/types/bookDetail.types';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { useAppSelector } from '@/store/hooks';
 import QuantityStepper from '@/components/common/QuantityStepper/QuantityStepper';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { selectLineByVariant } from '@/features/cart/cartSlice';
 import { isSoldOut, maxQuantity } from '@/features/cart/cartRules';
@@ -18,43 +20,71 @@ interface PurchaseProps {
   variant: Variant;
 }
 
+interface PurchasePanelProps extends PurchaseProps {
+  slug: string;
+  title: string;
+}
+
 const discountOf = (variant: Variant) =>
   variant.salePrice < variant.coverPrice ? Math.round((1 - variant.salePrice / variant.coverPrice) * 100) : 0;
 
 /** Price, discount, stock and "in your cart" line of the selected edition. */
-export default function PurchasePanel({ variant }: PurchaseProps) {
+export default function PurchasePanel({ variant, slug, title }: PurchasePanelProps) {
   const inCart = useAppSelector(selectLineByVariant(variant.id))?.quantity ?? 0;
   const canAdd = maxQuantity(variant) - inCart > 0;
   const discountPercent = discountOf(variant);
 
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 4 }}>
-        <Text style={{ fontSize: 28, fontWeight: '700', color: colors.accent }}>{formatCurrency(variant.salePrice)}</Text>
+    <YStack gap={12}>
+      <XStack flexWrap="wrap" items="baseline" columnGap={12} rowGap={4}>
+        <Text fontSize={28} fontWeight="700" color="accent">
+          {formatCurrency(variant.salePrice)}
+        </Text>
         {discountPercent > 0 && (
           <>
-            <Text style={{ fontSize: 15, color: colors.charcoal50, textDecorationLine: 'line-through' }}>
+            <Text fontSize={15} color="charcoal50" textDecorationLine="line-through">
               {formatCurrency(variant.coverPrice)}
             </Text>
-            <View style={{ borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.white }}>-{discountPercent}%</Text>
+            <View rounded={4} bg="accent" px={6} py={2}>
+              <Text fontSize={12} fontWeight="700" color="white">
+                -{discountPercent}%
+              </Text>
             </View>
           </>
         )}
-      </View>
+      </XStack>
 
       <StockStatus variant={variant} />
 
       {inCart > 0 && (
-        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
-          In your cart: <Text style={{ fontWeight: '600' }}>{inCart}</Text>
+        <Text fontSize={14} color="charcoal70">
+          In your cart:{' '}
+          <Text fontWeight="600" color="charcoal70">
+            {inCart}
+          </Text>
           {!canAdd && ' (maximum for this edition)'} ·{' '}
-          <Text onPress={() => router.push('/cart')} style={{ fontWeight: '600', color: colors.accent }}>
+          <Text onPress={() => router.push('/cart')} fontWeight="600" color="accent">
             View cart
           </Text>
         </Text>
       )}
-    </View>
+
+      {/* The reader opens PDF files only. */}
+      {isDigital(variant) && variant.hasSample && variant.fileFormat === 'PDF' && (
+        <Pressable
+          onPress={() => router.push({ pathname: '/sample/[variantId]', params: { variantId: String(variant.id), title, slug } })}
+          accessibilityRole="link"
+          hitSlop={8}
+        >
+          <XStack items="center" gap={8}>
+            <BookOpenText size={18} color={colors.forest} />
+            <Text fontSize={14} fontWeight="600" color="forest">
+              Read a sample
+            </Text>
+          </XStack>
+        </Pressable>
+      )}
+    </YStack>
   );
 }
 
@@ -84,58 +114,30 @@ export function PurchaseBar({ variant, slug, title }: PurchaseBarProps) {
   };
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        backgroundColor: colors.white,
-        borderTopWidth: 1,
-        borderTopColor: colors.charcoal10,
-      }}
-    >
+    <XStack items="center" gap={8} px={16} py={10} bg="white" borderTopWidth={1} borderTopColor="charcoal10">
       {!digital && !soldOut && (
         <QuantityStepper value={addQuantity} max={Math.max(1, remaining)} onChange={setQuantity} disabled={!canAdd} />
       )}
-      <Pressable
+      <PressableScale
         onPress={() => addToCart(variant, slug, title, addQuantity)}
         disabled={!canAdd}
         accessibilityRole="button"
-        style={({ pressed }) => ({
-          flex: 1,
-          height: 44,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          borderRadius: 8,
-          backgroundColor: canAdd ? colors.forest : colors.charcoal20,
-          opacity: pressed ? 0.85 : 1,
-        })}
+        style={{ flex: 1 }}
       >
-        <ShoppingCart size={16} color={canAdd ? colors.paper : colors.charcoal50} />
-        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: canAdd ? colors.paper : colors.charcoal50 }}>
-          {soldOut ? 'Out of stock' : 'Add to cart'}
-        </Text>
-      </Pressable>
-      <Pressable
-        onPress={buyNow}
-        disabled={soldOut}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          flex: 1,
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 8,
-          backgroundColor: soldOut ? colors.charcoal20 : colors.accent,
-          opacity: pressed ? 0.85 : 1,
-        })}
-      >
-        <Text style={{ fontSize: 14, fontWeight: '600', color: soldOut ? colors.charcoal50 : colors.white }}>Buy now</Text>
-      </Pressable>
-    </View>
+        <XStack h={44} items="center" justify="center" gap={6} rounded={8} bg={canAdd ? 'forest' : 'charcoal20'}>
+          <ShoppingCart size={16} color={canAdd ? colors.paper : colors.charcoal50} />
+          <Text numberOfLines={1} fontSize={14} fontWeight="600" color={canAdd ? 'paper' : 'charcoal50'}>
+            {soldOut ? 'Out of stock' : 'Add to cart'}
+          </Text>
+        </XStack>
+      </PressableScale>
+      <PressableScale onPress={buyNow} disabled={soldOut} accessibilityRole="button" style={{ flex: 1 }}>
+        <XStack h={44} items="center" justify="center" rounded={8} bg={soldOut ? 'charcoal20' : 'accent'}>
+          <Text fontSize={14} fontWeight="600" color={soldOut ? 'charcoal50' : 'white'}>
+            Buy now
+          </Text>
+        </XStack>
+      </PressableScale>
+    </XStack>
   );
 }

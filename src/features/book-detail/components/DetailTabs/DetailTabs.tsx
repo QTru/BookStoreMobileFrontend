@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { colors } from '@/styles/colors';
+import { Pressable } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { Text, View, XStack } from 'tamagui';
 
 export interface TabItem {
   id: string;
@@ -20,7 +21,7 @@ export default function DetailTabs({ tabs, activeId, onChange }: DetailTabsProps
 
   return (
     <View>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: 10, backgroundColor: colors.charcoal10, padding: 3 }}>
+      <XStack role={'tablist' as never} rounded={10} bg="charcoal10" p={3}>
         {tabs.map((tab) => {
           const selected = tab.id === active?.id;
           return (
@@ -29,22 +30,20 @@ export default function DetailTabs({ tabs, activeId, onChange }: DetailTabsProps
               onPress={() => onChange(tab.id)}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                borderRadius: 8,
-                paddingVertical: 8,
-                backgroundColor: selected ? colors.white : 'transparent',
-              }}
+              style={{ flex: 1 }}
             >
-              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: selected ? colors.charcoal : colors.charcoal60 }}>
-                {tab.label}
-              </Text>
+              <View items="center" rounded={8} py={8} bg={selected ? 'white' : 'transparent'}>
+                <Text numberOfLines={1} fontSize={13} fontWeight="600" color={selected ? 'charcoal' : 'charcoal60'}>
+                  {tab.label}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
-      </View>
-      <View style={{ paddingVertical: 16 }}>{active?.content}</View>
+      </XStack>
+      <Animated.View key={active?.id} entering={FadeIn.duration(180)}>
+        <View py={16}>{active?.content}</View>
+      </Animated.View>
     </View>
   );
 }

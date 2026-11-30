@@ -1,8 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import type { Variant } from '@/types/bookDetail.types';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
-import { colors } from '@/styles/colors';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 
 interface VariantSelectorProps {
   variants: Variant[];
@@ -13,34 +13,45 @@ interface VariantSelectorProps {
 /** One button per edition with its price; out-of-stock editions stay selectable (to see details). */
 export default function VariantSelector({ variants, selectedId, onSelect }: VariantSelectorProps) {
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>Format</Text>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <YStack gap={8}>
+      <Text fontSize={14} fontWeight="600" color="charcoal">
+        Format
+      </Text>
+      <XStack role={'radiogroup' as never} flexWrap="wrap" gap={8}>
         {variants.map((variant) => {
           const selected = variant.id === selectedId;
           return (
-            <Pressable
+            <PressableScale
               key={variant.id}
               onPress={() => onSelect(variant)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{
-                minWidth: 104,
-                borderRadius: 8,
-                borderWidth: 2,
-                borderColor: selected ? colors.forest : colors.charcoal10,
-                backgroundColor: selected ? colors.forest05 : colors.white,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
             >
-              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{FORMAT_LABELS[variant.formatType]}</Text>
-              <Text style={{ fontSize: 14, color: colors.accent }}>{formatCurrency(variant.salePrice)}</Text>
-              {!variant.inStock && <Text style={{ fontSize: 12, color: colors.red600 }}>Out of stock</Text>}
-            </Pressable>
+              <View
+                minW={104}
+                rounded={8}
+                borderWidth={2}
+                borderColor={selected ? 'forest' : 'charcoal10'}
+                bg={selected ? 'forest05' : 'white'}
+                px={12}
+                py={8}
+              >
+                <Text fontSize={14} fontWeight="600" color="charcoal" text="left">
+                  {FORMAT_LABELS[variant.formatType]}
+                </Text>
+                <Text fontSize={14} color="accent" text="left">
+                  {formatCurrency(variant.salePrice)}
+                </Text>
+                {!variant.inStock && (
+                  <Text fontSize={12} color="red600" text="left">
+                    Out of stock
+                  </Text>
+                )}
+              </View>
+            </PressableScale>
           );
         })}
-      </View>
-    </View>
+      </XStack>
+    </YStack>
   );
 }
