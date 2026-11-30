@@ -72,7 +72,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P13 `refactor(login)` — Login + Register (mẫu chuẩn, `routeFieldError`).
 - [x] P14 `refactor(account)` — Account: hồ sơ, đổi mật khẩu, sổ địa chỉ.
 - [x] P15 `feat(home)` — Home + **ForYouShelf** + impression + polling shelf.
-- [ ] P16 `refactor(catalogue)` — Catalogue, FilterDrawer = Sheet, SEARCH/FILTER/SORT, polling, impression/click.
+- [x] P16 `refactor(catalogue)` — Catalogue, FilterDrawer = Sheet, SEARCH/FILTER/SORT, polling, impression/click.
 - [ ] P17 `feat(book-detail)` — BookDetail + **SimilarBooksShelf** + `useDwell` (VIEW) + PurchaseBar + FormatPicker.
 - [ ] P18 `refactor(wishlist)` — Wishlist (nút tim "pop").
 - [ ] P19 `refactor(cart)` — Cart, VoucherPicker, CartMergeDialog, sự kiện giỏ của khách.

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { ChevronDown } from 'lucide-react-native';
+import { Text, View, XStack } from 'tamagui';
 import type { CatalogueFacets, CatalogueQuery, Category } from '@/types/catalogue.types';
 import { colors } from '@/styles/colors';
 import type { FilterPatch } from '../../hooks/useCatalogueFilters';
@@ -20,17 +21,16 @@ interface FilterSidebarProps {
 function FilterSection({ title, children, defaultOpen = true }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.charcoal10, paddingVertical: 14 }}>
-      <Pressable
-        onPress={() => setOpen((prev) => !prev)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <Text style={{ fontWeight: '600', fontSize: 15, color: colors.charcoal }}>{title}</Text>
-        <ChevronDown size={18} color={colors.charcoal50} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+    <View borderBottomWidth={1} borderBottomColor="charcoal10" py={14}>
+      <Pressable onPress={() => setOpen((prev) => !prev)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <XStack items="center" justify="space-between">
+          <Text fontWeight="600" fontSize={15} color="charcoal">
+            {title}
+          </Text>
+          <ChevronDown size={18} color={colors.charcoal50} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+        </XStack>
       </Pressable>
-      {open && <View style={{ marginTop: 12 }}>{children}</View>}
+      {open && <View mt={12}>{children}</View>}
     </View>
   );
 }

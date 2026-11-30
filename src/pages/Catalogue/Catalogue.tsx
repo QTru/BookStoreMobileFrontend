@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, YStack } from 'tamagui';
 import Screen from '@/components/common/Screen/Screen';
 import SearchBar from '@/components/common/SearchBar/SearchBar';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import StaleBanner from '@/components/common/StaleBanner/StaleBanner';
+import { trackSearch } from '@/features/tracking';
 import { useCatalogueFilters } from '@/features/catalogue/hooks/useCatalogueFilters';
 import { useCatalogueBooks, useCatalogueMeta } from '@/features/catalogue/hooks/useCatalogueBooks';
 import FilterSidebar from '@/features/catalogue/components/FilterSidebar/FilterSidebar';
@@ -10,7 +12,6 @@ import FilterDrawer from '@/features/catalogue/components/FilterDrawer/FilterDra
 import ResultsToolbar from '@/features/catalogue/components/ResultsToolbar/ResultsToolbar';
 import ActiveFilterChips from '@/features/catalogue/components/ActiveFilterChips/ActiveFilterChips';
 import BookGrid from '@/features/catalogue/components/BookGrid/BookGrid';
-import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
 export default function Catalogue() {
@@ -25,15 +26,22 @@ export default function Catalogue() {
   };
 
   const header = (
-    <View style={{ gap: 12, marginBottom: 4 }}>
-      <View>
-        <Text style={{ fontFamily: serifFont, fontSize: 26, fontWeight: '700', color: colors.charcoal }}>Catalogue</Text>
-        <Text style={{ marginTop: 2, color: colors.charcoal70 }}>
+    <YStack gap={12} mb={4}>
+      <YStack>
+        <Text style={{ fontFamily: serifFont }} fontSize={26} fontWeight="700" color="charcoal">
+          Catalogue
+        </Text>
+        <Text mt={2} color="charcoal70">
           {query.q ? `Results for “${query.q}”` : 'Browse every title in the store.'}
         </Text>
-      </View>
+      </YStack>
 
-      <SearchBar onSubmit={(q) => updateFilters({ q })} />
+      <SearchBar
+        onSubmit={(q) => {
+          trackSearch(q, 'submit');
+          updateFilters({ q });
+        }}
+      />
 
       <ResultsToolbar
         totalElements={catalogue.totalElements}
@@ -52,7 +60,8 @@ export default function Catalogue() {
       />
 
       {catalogue.error && <ErrorBanner message={catalogue.error} onRetry={retry} />}
-    </View>
+      <StaleBanner show={catalogue.stale} onRetry={retry} />
+    </YStack>
   );
 
   return (
@@ -68,6 +77,7 @@ export default function Catalogue() {
         onLoadMore={() => void catalogue.loadMore()}
         onClearFilters={clearFilters}
         onRefresh={retry}
+        surface={query.q.trim() ? 'search' : 'catalogue'}
       />
 
       <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} resultCount={catalogue.totalElements}>

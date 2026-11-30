@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { ChevronDown, ChevronRight } from 'lucide-react-native';
+import { View, XStack } from 'tamagui';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
 import type { Category } from '@/types/catalogue.types';
@@ -79,7 +80,7 @@ export default function CategoryTree({ categories, selectedIds, onChange }: Cate
 
       return (
         <View key={category.id}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: depth * 20 }}>
+          <XStack items="center" pl={depth * 20}>
             <Checkbox
               style={{ flex: 1 }}
               checked={isChecked(category.id)}
@@ -100,7 +101,7 @@ export default function CategoryTree({ categories, selectedIds, onChange }: Cate
                 {expanded ? <ChevronDown size={18} color={colors.charcoal50} /> : <ChevronRight size={18} color={colors.charcoal50} />}
               </Pressable>
             )}
-          </View>
+          </XStack>
           {hasChildren && expanded && <View>{renderNodes(category.id, depth + 1)}</View>}
         </View>
       );

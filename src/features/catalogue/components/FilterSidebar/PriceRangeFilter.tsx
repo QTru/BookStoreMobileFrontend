@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { TextInput } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { PRICE_PRESETS } from '../../catalogueLabels';
 
@@ -40,32 +42,35 @@ export default function PriceRangeFilter({ min, max, onChange }: PriceRangeFilte
   };
 
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <YStack gap={12}>
+      <XStack flexWrap="wrap" gap={8}>
         {PRICE_PRESETS.map((preset) => {
           const active = preset.min === min && preset.max === max;
           return (
-            <Pressable
+            <PressableScale
               key={preset.label}
               onPress={() => (active ? onChange(null, null) : onChange(preset.min, preset.max))}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              style={{
-                borderRadius: 999,
-                borderWidth: 1,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderColor: active ? colors.forest : colors.charcoal20,
-                backgroundColor: active ? colors.forest : 'transparent',
-              }}
             >
-              <Text style={{ fontSize: 13, color: active ? colors.paper : colors.charcoal }}>{preset.label}</Text>
-            </Pressable>
+              <XStack
+                rounded={999}
+                borderWidth={1}
+                px={12}
+                py={6}
+                borderColor={active ? 'forest' : 'charcoal20'}
+                bg={active ? 'forest' : 'transparent'}
+              >
+                <Text fontSize={13} color={active ? 'paper' : 'charcoal'}>
+                  {preset.label}
+                </Text>
+              </XStack>
+            </PressableScale>
           );
         })}
-      </View>
+      </XStack>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <XStack items="center" gap={8}>
         <TextInput
           value={draftMin}
           onChangeText={setDraftMin}
@@ -76,7 +81,7 @@ export default function PriceRangeFilter({ min, max, onChange }: PriceRangeFilte
           accessibilityLabel="Minimum price"
           style={inputStyle}
         />
-        <Text style={{ color: colors.charcoal50 }}>–</Text>
+        <Text color="charcoal50">–</Text>
         <TextInput
           value={draftMax}
           onChangeText={setDraftMax}
@@ -87,14 +92,14 @@ export default function PriceRangeFilter({ min, max, onChange }: PriceRangeFilte
           accessibilityLabel="Maximum price"
           style={inputStyle}
         />
-        <Pressable
-          onPress={submit}
-          accessibilityRole="button"
-          style={{ borderRadius: 6, backgroundColor: colors.forest, paddingHorizontal: 14, paddingVertical: 9 }}
-        >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.paper }}>Go</Text>
-        </Pressable>
-      </View>
-    </View>
+        <PressableScale onPress={submit} accessibilityRole="button">
+          <XStack rounded={6} bg="forest" px={14} py={9}>
+            <Text fontSize={14} fontWeight="600" color="paper">
+              Go
+            </Text>
+          </XStack>
+        </PressableScale>
+      </XStack>
+    </YStack>
   );
 }

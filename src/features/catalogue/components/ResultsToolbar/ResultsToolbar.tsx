@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
 import { ArrowUpDown, Check, SlidersHorizontal } from 'lucide-react-native';
+import { Text, View, XStack } from 'tamagui';
 import Modal from '@/components/common/Modal/Modal';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import type { SortOption } from '@/types/catalogue.types';
 import { colors } from '@/styles/colors';
 import { SORT_LABELS } from '../../catalogueLabels';
@@ -14,38 +15,36 @@ interface ResultsToolbarProps {
   onOpenFilters: () => void;
 }
 
-const buttonStyle = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 6,
-  borderRadius: 6,
-  borderWidth: 1,
-  borderColor: colors.charcoal20,
-  backgroundColor: colors.white,
-  paddingHorizontal: 12,
-  paddingVertical: 8,
-} as const;
+function ToolbarButton({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  return (
+    <PressableScale onPress={onPress} accessibilityRole="button">
+      <XStack items="center" gap={6} rounded={6} borderWidth={1} borderColor="charcoal20" bg="white" px={12} py={8}>
+        {children}
+      </XStack>
+    </PressableScale>
+  );
+}
 
 export default function ResultsToolbar({ totalElements, sort, activeFilterCount, onSortChange, onOpenFilters }: ResultsToolbarProps) {
   const [sortOpen, setSortOpen] = useState(false);
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Pressable onPress={onOpenFilters} accessibilityRole="button" style={buttonStyle}>
+    <XStack items="center" gap={8}>
+      <ToolbarButton onPress={onOpenFilters}>
         <SlidersHorizontal size={16} color={colors.charcoal} />
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+        <Text fontSize={14} fontWeight="600" color="charcoal">
           Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </Text>
-      </Pressable>
+      </ToolbarButton>
 
-      <Pressable onPress={() => setSortOpen(true)} accessibilityRole="button" style={buttonStyle}>
+      <ToolbarButton onPress={() => setSortOpen(true)}>
         <ArrowUpDown size={16} color={colors.charcoal} />
-        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+        <Text numberOfLines={1} fontSize={14} fontWeight="600" color="charcoal">
           {SORT_LABELS[sort]}
         </Text>
-      </Pressable>
+      </ToolbarButton>
 
-      <Text style={{ marginLeft: 'auto', fontSize: 13, color: colors.charcoal70 }}>
+      <Text ml="auto" fontSize={13} color="charcoal70">
         {totalElements === null ? 'Loading…' : `${totalElements} ${totalElements === 1 ? 'book' : 'books'}`}
       </Text>
 
@@ -54,7 +53,7 @@ export default function ResultsToolbar({ totalElements, sort, activeFilterCount,
           {(Object.keys(SORT_LABELS) as SortOption[]).map((option) => {
             const active = option === sort;
             return (
-              <Pressable
+              <PressableScale
                 key={option}
                 onPress={() => {
                   onSortChange(option);
@@ -62,23 +61,19 @@ export default function ResultsToolbar({ totalElements, sort, activeFilterCount,
                 }}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: active }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 14,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.charcoal10,
-                }}
+                pressedScale={0.99}
               >
-                <Text style={{ flex: 1, fontSize: 15, fontWeight: active ? '700' : '400', color: colors.charcoal }}>
-                  {SORT_LABELS[option]}
-                </Text>
-                {active && <Check size={18} color={colors.accent} />}
-              </Pressable>
+                <XStack items="center" py={14} borderBottomWidth={1} borderBottomColor="charcoal10">
+                  <Text flex={1} fontSize={15} fontWeight={active ? '700' : '400'} color="charcoal" text="left">
+                    {SORT_LABELS[option]}
+                  </Text>
+                  {active && <Check size={18} color={colors.accent} />}
+                </XStack>
+              </PressableScale>
             );
           })}
         </View>
       </Modal>
-    </View>
+    </XStack>
   );
 }

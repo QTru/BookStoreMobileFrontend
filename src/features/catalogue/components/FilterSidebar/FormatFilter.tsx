@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View } from 'tamagui';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import type { FormatType } from '@/types/catalogue.types';
 import { FORMAT_LABELS } from '../../catalogueLabels';

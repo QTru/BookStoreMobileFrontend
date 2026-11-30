@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList } from 'react-native';
 import { PackageOpen, SearchX } from 'lucide-react-native';
+import { View } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import LoadMore from '@/components/common/LoadMore/LoadMore';
 import type { BookSummary } from '@/types/catalogue.types';
+import { useImpressions } from '@/features/tracking';
 import BookCard from '../BookCard/BookCard';
 import BookCardSkeleton from '../BookCard/BookCardSkeleton';
 
@@ -23,6 +25,8 @@ interface BookGridProps {
   /** Search box, toolbar, chips and error banner, rendered above the cards. */
   header: ReactElement;
   onRefresh: () => void;
+  /** Where the cards are shown ('search' when a text is searched), reported with impressions and clicks. */
+  surface?: string;
 }
 
 type Item = BookSummary | { id: string; spacer: true };
@@ -42,7 +46,9 @@ export default function BookGrid({
   onClearFilters,
   header,
   onRefresh,
+  surface = 'catalogue',
 }: BookGridProps) {
+  const impressions = useImpressions<Item>({ surface, bookId: (item) => (isSpacer(item) ? null : item.id) });
   const showSkeleton = books === null && loading;
   let data: Item[] = [];
   if (showSkeleton) {
@@ -54,6 +60,7 @@ export default function BookGrid({
 
   return (
     <FlatList<Item>
+      {...impressions}
       data={data}
       keyExtractor={(item) => String(item.id)}
       numColumns={2}
@@ -64,11 +71,11 @@ export default function BookGrid({
       onEndReached={() => hasMore && !loadMoreFailed && onLoadMore()}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={header}
-      renderItem={({ item }) =>
+      renderItem={({ item, index }) =>
         isSpacer(item) ? (
-          showSkeleton ? <BookCardSkeleton style={{ flex: 1 }} /> : <View style={{ flex: 1 }} />
+          showSkeleton ? <BookCardSkeleton style={{ flex: 1 }} /> : <View flex={1} />
         ) : (
-          <BookCard book={item} style={{ flex: 1 }} />
+          <BookCard book={item} style={{ flex: 1 }} surface={surface} position={index} />
         )
       }
       ListEmptyComponent={

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View } from 'tamagui';
 import Button from '@/components/common/Button/Button';
 import Modal from '@/components/common/Modal/Modal';
 
@@ -15,7 +15,7 @@ export default function FilterDrawer({ open, onClose, resultCount, children }: F
   return (
     <Modal open={open} title="Filters" onClose={onClose} variant="sheet">
       {children}
-      <View style={{ paddingTop: 4 }}>
+      <View pt={4}>
         <Button onPress={onClose} fullWidth>
           {resultCount === null ? 'Show results' : `Show ${resultCount} results`}
         </Button>

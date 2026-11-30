@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput } from 'react-native';
+import { Text, View, YStack } from 'tamagui';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import type { FacetOption } from '@/types/catalogue.types';
 import { normalizeText } from '@/utils/normalizeText';
@@ -32,7 +33,7 @@ export default function SearchableCheckList({ label, options, selectedIds, onCha
     onChange(checked ? [...selectedIds, id] : selectedIds.filter((s) => s !== id));
 
   return (
-    <View style={{ gap: 8 }}>
+    <YStack gap={8}>
       {options.length > VISIBLE_COUNT + 1 && (
         <TextInput
           value={search}
@@ -60,16 +61,20 @@ export default function SearchableCheckList({ label, options, selectedIds, onCha
             {option.name}
           </Checkbox>
         ))}
-        {visible.length === 0 && <Text style={{ paddingVertical: 4, fontSize: 14, color: colors.charcoal50 }}>No matches</Text>}
+        {visible.length === 0 && (
+          <Text py={4} fontSize={14} color="charcoal50">
+            No matches
+          </Text>
+        )}
       </View>
 
       {!search && ordered.length > VISIBLE_COUNT && (
         <Pressable onPress={() => setShowAll((prev) => !prev)} accessibilityRole="button" hitSlop={8}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>
+          <Text fontSize={14} fontWeight="600" color="accent">
             {showAll ? 'Show less' : `Show ${ordered.length - VISIBLE_COUNT} more`}
           </Text>
         </Pressable>
       )}
-    </View>
+    </YStack>
   );
 }

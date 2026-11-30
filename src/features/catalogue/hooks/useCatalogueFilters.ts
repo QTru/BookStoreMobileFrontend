@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { CatalogueQuery, FormatType, SortOption } from '@/types/catalogue.types';
+import { trackCatalogueChange } from '@/features/tracking';
 
 export const PAGE_SIZES = [12, 24, 48] as const;
 const DEFAULT_SIZE = PAGE_SIZES[0];
@@ -105,7 +106,14 @@ export function useCatalogueFilters() {
     return { ...parseQuery(params), page: 1 };
   }, [paramsKey]);
 
-  const updateFilters = useCallback((patch: FilterPatch) => writeParams({ ...query, ...patch, page: 1 }), [query]);
+  // A changed sort order or filter is reported (the search text and paging are not).
+  const updateFilters = useCallback(
+    (patch: FilterPatch) => {
+      trackCatalogueChange(query, patch);
+      writeParams({ ...query, ...patch, page: 1 });
+    },
+    [query],
+  );
 
   const clearFilters = useCallback(
     () => writeParams({ ...parseQuery(new URLSearchParams()), sort: query.sort, size: query.size }),

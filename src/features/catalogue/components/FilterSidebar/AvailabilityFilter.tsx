@@ -1,4 +1,6 @@
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Switch } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 import { languageLabel } from '../../catalogueLabels';
 
@@ -14,8 +16,10 @@ interface AvailabilityFilterProps {
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ fontSize: 14, color: colors.charcoal }}>{label}</Text>
+    <XStack items="center" justify="space-between" gap={12}>
+      <Text fontSize={14} color="charcoal">
+        {label}
+      </Text>
       <Switch
         value={checked}
         onValueChange={onChange}
@@ -23,7 +27,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         trackColor={{ false: colors.charcoal20, true: colors.forest }}
         thumbColor={colors.white}
       />
-    </View>
+    </XStack>
   );
 }
 
@@ -37,38 +41,41 @@ export default function AvailabilityFilter({
   onLanguageChange,
 }: AvailabilityFilterProps) {
   return (
-    <View style={{ gap: 12 }}>
+    <YStack gap={12}>
       <Toggle label="In stock only" checked={inStockOnly} onChange={onInStockChange} />
       <Toggle label="On sale only" checked={onSaleOnly} onChange={onSaleChange} />
 
-      <View style={{ gap: 4 }}>
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Language</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <YStack gap={4}>
+        <Text fontSize={14} color="charcoal60">
+          Language
+        </Text>
+        <XStack flexWrap="wrap" gap={8}>
           {[null, ...languages].map((code) => {
             const active = language === code;
             return (
-              <Pressable
+              <PressableScale
                 key={code ?? 'all'}
                 onPress={() => onLanguageChange(code)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
-                style={{
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  borderColor: active ? colors.forest : colors.charcoal20,
-                  backgroundColor: active ? colors.forest : 'transparent',
-                }}
               >
-                <Text style={{ fontSize: 13, color: active ? colors.paper : colors.charcoal }}>
-                  {code === null ? 'All' : languageLabel(code)}
-                </Text>
-              </Pressable>
+                <XStack
+                  rounded={999}
+                  borderWidth={1}
+                  px={12}
+                  py={6}
+                  borderColor={active ? 'forest' : 'charcoal20'}
+                  bg={active ? 'forest' : 'transparent'}
+                >
+                  <Text fontSize={13} color={active ? 'paper' : 'charcoal'}>
+                    {code === null ? 'All' : languageLabel(code)}
+                  </Text>
+                </XStack>
+              </PressableScale>
             );
           })}
-        </View>
-      </View>
-    </View>
+        </XStack>
+      </YStack>
+    </YStack>
   );
 }

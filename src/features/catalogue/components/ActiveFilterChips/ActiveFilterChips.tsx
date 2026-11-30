@@ -1,5 +1,7 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { X } from 'lucide-react-native';
+import { Text, XStack } from 'tamagui';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import type { CatalogueFacets, CatalogueQuery, Category } from '@/types/catalogue.types';
 import { formatShortVnd } from '@/utils/formatCurrency';
 import { colors } from '@/styles/colors';
@@ -65,28 +67,24 @@ export default function ActiveFilterChips({ query, categories, facets, onFilterC
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 8 }}>
       {chips.map((chip) => (
-        <Pressable
+        <PressableScale
           key={chip.key}
           onPress={() => onFilterChange(chip.remove)}
           accessibilityRole="button"
           accessibilityLabel={`Remove filter ${chip.label}`}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            borderRadius: 999,
-            backgroundColor: colors.forest10,
-            paddingVertical: 5,
-            paddingLeft: 12,
-            paddingRight: 8,
-          }}
         >
-          <Text style={{ fontSize: 13, color: colors.forest }}>{chip.label}</Text>
-          <X size={14} color={colors.forest} />
-        </Pressable>
+          <XStack items="center" gap={4} rounded={999} bg="forest10" py={5} pl={12} pr={8}>
+            <Text fontSize={13} color="forest">
+              {chip.label}
+            </Text>
+            <X size={14} color={colors.forest} />
+          </XStack>
+        </PressableScale>
       ))}
       <Pressable onPress={onClearAll} accessibilityRole="button" hitSlop={6} style={{ paddingHorizontal: 8 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.accent }}>Clear all</Text>
+        <Text fontSize={13} fontWeight="600" color="accent">
+          Clear all
+        </Text>
       </Pressable>
     </ScrollView>
   );

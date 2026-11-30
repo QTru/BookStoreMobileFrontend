@@ -70,6 +70,8 @@ export function useCatalogueBooks(query: CatalogueQuery) {
     hasMore,
     loadMore,
     error: error && !data ? (error.message ?? 'Failed to load books') : null,
+    // A refresh of page 1 failed but the books of the last load are still shown.
+    stale: !!error && !!data,
     retry,
   };
 }
