@@ -74,7 +74,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P15 `feat(home)` — Home + **ForYouShelf** + impression + polling shelf.
 - [x] P16 `refactor(catalogue)` — Catalogue, FilterDrawer = Sheet, SEARCH/FILTER/SORT, polling, impression/click.
 - [x] P17 `feat(book-detail)` — BookDetail + **SimilarBooksShelf** + `useDwell` (VIEW) + PurchaseBar + FormatPicker.
-- [ ] P18 `refactor(wishlist)` — Wishlist (nút tim "pop").
+- [x] P18 `refactor(wishlist)` — Wishlist (nút tim "pop").
 - [ ] P19 `refactor(cart)` — Cart, VoucherPicker, CartMergeDialog, sự kiện giỏ của khách.
 - [ ] P20 `refactor(checkout)` — Checkout.
 - [ ] P21 `refactor(checkout)` — CheckoutPay: polling trạng thái thanh toán + đếm ngược.
