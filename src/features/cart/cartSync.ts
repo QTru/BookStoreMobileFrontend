@@ -25,6 +25,7 @@ import {
 } from './cartSlice';
 import { loadCart, loadVoucher, saveCart, saveVoucher } from './cartStorage';
 import { cartApi } from './services/cartApi';
+import { trackGuestCart } from '@/features/tracking';
 
 /**
  * Keeps the signed-in cart on the server (Redis), the single place it lives while signed in:
@@ -233,6 +234,27 @@ listen({
     if (!state.auth.token || state.cart.status === 'loading') return;
     const request = requestFor(action, state, api.dispatch);
     if (request) enqueue(api, request);
+  },
+});
+
+// A guest's cart exists only on this device, so the app reports its adds and removals for the behaviour log
+// (a signed-in cart is recorded by the backend).
+listen({
+  matcher: isAnyOf(addItem, setQuantity, removeItem),
+  effect: (action, api) => {
+    if (api.getState().auth.token) return;
+    if (addItem.match(action)) {
+      const { variantId, slug, quantity, max } = action.payload;
+      if (quantity > 0 && max > 0) trackGuestCart('CART_ADD', variantId, slug, quantity);
+      return;
+    }
+    const removed = removeItem.match(action)
+      ? action.payload
+      : setQuantity.match(action) && action.payload.quantity <= 0
+        ? action.payload.variantId
+        : null;
+    const line = removed === null ? undefined : api.getOriginalState().cart.lines.find((l) => l.variantId === removed);
+    if (removed !== null && line) trackGuestCart('CART_REMOVE', removed, line.slug);
   },
 });
 

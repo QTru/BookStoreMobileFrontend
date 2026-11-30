@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
+import { Text, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { AlertCircle, Check, ChevronDown, Trash2 } from 'lucide-react-native';
 import BookCover from '@/components/common/BookCover/BookCover';
@@ -41,131 +43,142 @@ export default function CartLineItem({ line, index, book, variant }: CartLineIte
   const open = () => router.push(`/books/${book.slug}?variant=${variant.id}` as never);
 
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 14 }}>
-      <Pressable onPress={open} accessibilityRole="link" accessibilityLabel={book.title} style={{ opacity: soldOut ? 0.5 : 1 }}>
-        <BookCover src={book.coverImageUrl} title={book.title} iconSize={20} style={{ width: 64, borderRadius: 4 }} />
-      </Pressable>
-
-      <View style={{ flex: 1, gap: 6 }}>
-        <Text onPress={open} numberOfLines={2} style={{ fontFamily: serifFont, fontWeight: '700', lineHeight: 20, color: colors.charcoal }}>
-          {book.title}
-        </Text>
-        {authors.length > 0 && (
-          <Text numberOfLines={1} style={{ fontSize: 13, color: colors.charcoal60 }}>
-            {authors.join(', ')}
-          </Text>
-        )}
-
-        <Pressable
-          onPress={() => setPickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Change format"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            alignSelf: 'flex-start',
-            gap: 6,
-            borderRadius: 6,
-            borderWidth: 1,
-            borderColor: colors.charcoal20,
-            backgroundColor: colors.white,
-            paddingHorizontal: 8,
-            paddingVertical: 5,
-          }}
-        >
-          <Text style={{ fontSize: 13, color: colors.charcoal }}>{variantLabel(variant)}</Text>
-          <ChevronDown size={14} color={colors.charcoal50} />
+    <Animated.View layout={LinearTransition.duration(200)}>
+      <XStack gap={12} py={14}>
+        <Pressable onPress={open} accessibilityRole="link" accessibilityLabel={book.title} style={{ opacity: soldOut ? 0.5 : 1 }}>
+          <BookCover src={book.coverImageUrl} title={book.title} iconSize={20} style={{ width: 64, borderRadius: 4 }} />
         </Pressable>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>{formatCurrency(variant.salePrice)}</Text>
-          {discountPercent > 0 && (
-            <>
-              <Text style={{ fontSize: 12, color: colors.charcoal50, textDecorationLine: 'line-through' }}>
-                {formatCurrency(variant.coverPrice)}
+        <YStack flex={1} gap={6}>
+          <Text onPress={open} numberOfLines={2} style={{ fontFamily: serifFont }} fontWeight="700" lineHeight={20} color="charcoal" text="left">
+            {book.title}
+          </Text>
+          {authors.length > 0 && (
+            <Text numberOfLines={1} fontSize={13} color="charcoal60" text="left">
+              {authors.join(', ')}
+            </Text>
+          )}
+
+          <Pressable onPress={() => setPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Change format" style={{ alignSelf: 'flex-start' }}>
+            <XStack items="center" gap={6} rounded={6} borderWidth={1} borderColor="charcoal20" bg="white" px={8} py={5}>
+              <Text fontSize={13} color="charcoal">
+                {variantLabel(variant)}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: colors.accent }}>-{discountPercent}%</Text>
-            </>
-          )}
-        </View>
-        {soldOut ? (
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.red600 }}>Out of stock – switch format or remove</Text>
-        ) : (
-          line.quantity >= max && max > 1 && <Text style={{ fontSize: 12, color: colors.charcoal50 }}>Max {max} in stock</Text>
-        )}
+              <ChevronDown size={14} color={colors.charcoal50} />
+            </XStack>
+          </Pressable>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          {isDigital(variant) ? (
-            <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Qty 1</Text>
-          ) : soldOut ? (
-            <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Qty {line.quantity}</Text>
+          <XStack flexWrap="wrap" items="baseline" columnGap={8}>
+            <Text fontSize={14} fontWeight="600" color="accent">
+              {formatCurrency(variant.salePrice)}
+            </Text>
+            {discountPercent > 0 && (
+              <>
+                <Text fontSize={12} color="charcoal50" textDecorationLine="line-through">
+                  {formatCurrency(variant.coverPrice)}
+                </Text>
+                <Text fontSize={12} fontWeight="600" color="accent">
+                  -{discountPercent}%
+                </Text>
+              </>
+            )}
+          </XStack>
+          {soldOut ? (
+            <Text fontSize={12} fontWeight="600" color="red600" text="left">
+              Out of stock – switch format or remove
+            </Text>
           ) : (
-            <QuantityStepper
-              size="sm"
-              min={0}
-              value={line.quantity}
-              max={max}
-              onChange={(quantity) => actions.setQuantity(line, index, book.title, variant, quantity)}
-            />
+            line.quantity >= max &&
+            max > 1 && (
+              <Text fontSize={12} color="charcoal50" text="left">
+                Max {max} in stock
+              </Text>
+            )
           )}
-          <Text
-            style={[
-              { fontSize: 15 },
-              soldOut ? { color: colors.charcoal50, textDecorationLine: 'line-through' } : { fontWeight: '700', color: colors.charcoal },
-            ]}
+
+          <XStack items="center" justify="space-between" gap={8}>
+            {isDigital(variant) ? (
+              <Text fontSize={14} color="charcoal60">
+                Qty 1
+              </Text>
+            ) : soldOut ? (
+              <Text fontSize={14} color="charcoal60">
+                Qty {line.quantity}
+              </Text>
+            ) : (
+              <QuantityStepper
+                size="sm"
+                min={0}
+                value={line.quantity}
+                max={max}
+                onChange={(quantity) => actions.setQuantity(line, index, book.title, variant, quantity)}
+              />
+            )}
+            <Text
+              fontSize={15}
+              color={soldOut ? 'charcoal50' : 'charcoal'}
+              fontWeight={soldOut ? undefined : '700'}
+              textDecorationLine={soldOut ? 'line-through' : 'none'}
+            >
+              {formatCurrency(variant.salePrice * line.quantity)}
+            </Text>
+          </XStack>
+
+          <Pressable
+            onPress={() => actions.remove(line, index, book.title)}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${book.title}`}
+            hitSlop={8}
+            style={{ alignSelf: 'flex-start' }}
           >
-            {formatCurrency(variant.salePrice * line.quantity)}
-          </Text>
-        </View>
+            <XStack items="center" gap={4}>
+              <Trash2 size={15} color={colors.charcoal50} />
+              <Text fontSize={13} color="charcoal50">
+                Remove
+              </Text>
+            </XStack>
+          </Pressable>
+        </YStack>
 
-        <Pressable
-          onPress={() => actions.remove(line, index, book.title)}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${book.title}`}
-          hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 }}
-        >
-          <Trash2 size={15} color={colors.charcoal50} />
-          <Text style={{ fontSize: 13, color: colors.charcoal50 }}>Remove</Text>
-        </Pressable>
-      </View>
-
-      <Modal open={pickerOpen} variant="sheet" title="Change format" description={book.title} onClose={() => setPickerOpen(false)}>
-        <View style={{ gap: 8 }}>
-          {book.variants.map((v) => {
-            const selected = v.id === variant.id;
-            // Other sold-out editions can't be switched to.
-            const disabled = !selected && isSoldOut(v);
-            return (
-              <Pressable
-                key={v.id}
-                disabled={disabled}
-                onPress={() => {
-                  if (!selected) actions.changeVariant(line, v);
-                  setPickerOpen(false);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected, disabled }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  borderRadius: 8,
-                  borderWidth: 2,
-                  borderColor: selected ? colors.forest : colors.charcoal10,
-                  backgroundColor: selected ? colors.forest05 : colors.white,
-                  padding: 12,
-                  opacity: disabled ? 0.5 : 1,
-                }}
-              >
-                <Text style={{ flex: 1, fontSize: 14, color: colors.charcoal }}>{variantLabel(v)}</Text>
-                {selected && <Check size={18} color={colors.forest} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      </Modal>
-    </View>
+        <Modal open={pickerOpen} variant="sheet" title="Change format" description={book.title} onClose={() => setPickerOpen(false)}>
+          <YStack gap={8}>
+            {book.variants.map((v) => {
+              const selected = v.id === variant.id;
+              // Other sold-out editions can't be switched to.
+              const disabled = !selected && isSoldOut(v);
+              return (
+                <Pressable
+                  key={v.id}
+                  disabled={disabled}
+                  onPress={() => {
+                    if (!selected) actions.changeVariant(line, v);
+                    setPickerOpen(false);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected, disabled }}
+                >
+                  <XStack
+                    items="center"
+                    justify="space-between"
+                    rounded={8}
+                    borderWidth={2}
+                    borderColor={selected ? 'forest' : 'charcoal10'}
+                    bg={selected ? 'forest05' : 'white'}
+                    p={12}
+                    opacity={disabled ? 0.5 : 1}
+                  >
+                    <Text flex={1} fontSize={14} color="charcoal" text="left">
+                      {variantLabel(v)}
+                    </Text>
+                    {selected && <Check size={18} color={colors.forest} />}
+                  </XStack>
+                </Pressable>
+              );
+            })}
+          </YStack>
+        </Modal>
+      </XStack>
+    </Animated.View>
   );
 }
 
@@ -182,32 +195,39 @@ export function CartLineProblem({
   onRetry?: () => void;
 }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+    <XStack items="center" gap={12} py={14}>
       <AlertCircle size={20} color={colors.amber500} />
-      <Text style={{ flex: 1, fontSize: 14, color: colors.charcoal60 }}>
-        <Text style={{ fontWeight: '600', color: colors.charcoal }}>{title}</Text> – {message}
+      <Text flex={1} fontSize={14} color="charcoal60" text="left">
+        <Text fontWeight="600" color="charcoal">
+          {title}
+        </Text>{' '}
+        – {message}
       </Text>
       {onRetry && (
         <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={8}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>Try again</Text>
+          <Text fontSize={14} fontWeight="600" color="accent">
+            Try again
+          </Text>
         </Pressable>
       )}
       <Pressable onPress={onRemove} accessibilityRole="button" hitSlop={8}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.red600 }}>Remove</Text>
+        <Text fontSize={14} fontWeight="600" color="red600">
+          Remove
+        </Text>
       </Pressable>
-    </View>
+    </XStack>
   );
 }
 
 export function CartLineSkeleton() {
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 14 }}>
+    <XStack gap={12} py={14}>
       <Skeleton width={64} height={96} radius={4} />
-      <View style={{ flex: 1, gap: 8 }}>
+      <YStack flex={1} gap={8}>
         <Skeleton height={16} width="66%" />
         <Skeleton height={12} width="33%" />
         <Skeleton height={32} width={140} />
-      </View>
-    </View>
+      </YStack>
+    </XStack>
   );
 }

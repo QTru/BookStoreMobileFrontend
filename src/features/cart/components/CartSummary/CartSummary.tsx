@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { Lock, LogIn } from 'lucide-react-native';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -32,12 +32,14 @@ interface CartSummaryProps {
 
 function Row({ label, value, accent = false, muted = false }: { label: string; value: string; accent?: boolean; muted?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ fontSize: 14, color: accent ? colors.accent : colors.charcoal70 }}>{label}</Text>
-      <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: 14, color: accent ? colors.accent : muted ? colors.charcoal60 : colors.charcoal }}>
+    <XStack justify="space-between" gap={12}>
+      <Text fontSize={14} color={accent ? 'accent' : 'charcoal70'}>
+        {label}
+      </Text>
+      <Text shrink={1} text="right" fontSize={14} color={accent ? 'accent' : muted ? 'charcoal60' : 'charcoal'}>
         {value}
       </Text>
-    </View>
+    </XStack>
   );
 }
 
@@ -60,28 +62,38 @@ export default function CartSummary({
   };
 
   return (
-    <View accessibilityLabel="Order summary" style={{ gap: 14, borderRadius: 12, backgroundColor: colors.white, padding: 16, borderWidth: 1, borderColor: colors.charcoal10 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 20, fontWeight: '700', color: colors.charcoal }}>
+    <YStack aria-label="Order summary" gap={14} rounded={12} bg="white" p={16} borderWidth={1} borderColor="charcoal10">
+      <Text role="heading" style={{ fontFamily: serifFont }} fontSize={20} fontWeight="700" color="charcoal" text="left">
         Order summary
       </Text>
       {voucherSlot}
-      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 14 }}>
+      <YStack gap={8} borderTopWidth={1} borderTopColor="charcoal10" pt={14}>
         <Row label={`Items (${itemCount})`} value={formatCurrency(subtotal + savings)} />
         {savings > 0 && <Row accent label="Book discounts" value={`−${formatCurrency(savings)}`} />}
         <Row label="Subtotal" value={formatCurrency(subtotal)} />
         {voucherDiscount > 0 && <Row accent label={`Voucher (${voucherCode})`} value={`−${formatCurrency(voucherDiscount)}`} />}
         <Row muted label="Shipping" value={`At checkout · free from ${formatCurrency(FREE_SHIPPING_FROM)}`} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 12 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.charcoal }}>Total</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.charcoal }}>{formatCurrency(subtotal - voucherDiscount)}</Text>
-        </View>
-      </View>
-      {voucherDiscount > 0 && <Text style={{ fontSize: 12, color: colors.charcoal50 }}>The voucher is confirmed again at checkout.</Text>}
+        <XStack justify="space-between" borderTopWidth={1} borderTopColor="charcoal10" pt={12}>
+          <Text fontSize={16} fontWeight="700" color="charcoal">
+            Total
+          </Text>
+          <Text fontSize={16} fontWeight="700" color="charcoal">
+            {formatCurrency(subtotal - voucherDiscount)}
+          </Text>
+        </XStack>
+      </YStack>
+      {voucherDiscount > 0 && (
+        <Text fontSize={12} color="charcoal50" text="left">
+          The voucher is confirmed again at checkout.
+        </Text>
+      )}
       {pending && (
-        <Text style={{ fontSize: 12, color: colors.charcoal50 }}>Some items are still loading or unavailable and are not counted.</Text>
+        <Text fontSize={12} color="charcoal50" text="left">
+          Some items are still loading or unavailable and are not counted.
+        </Text>
       )}
       {soldOutCount > 0 && (
-        <Text style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 12, color: colors.red700 }}>
+        <Text rounded={6} bg="red50" p={12} fontSize={12} color="red700" text="left">
           {soldOutCount === 1 ? '1 item is' : `${soldOutCount} items are`} out of stock and not included. Remove{' '}
           {soldOutCount === 1 ? 'it' : 'them'} or switch to another format.
         </Text>
@@ -94,6 +106,6 @@ export default function CartSummary({
       >
         {isLoggedIn ? 'Checkout' : 'Log in to checkout'}
       </Button>
-    </View>
+    </YStack>
   );
 }

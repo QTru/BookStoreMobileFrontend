@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Pressable } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { Download, PackageX, Truck, type LucideIcon } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -34,7 +36,16 @@ const titleFromSlug = (slug: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const cardStyle = { borderRadius: 12, backgroundColor: colors.white, paddingHorizontal: 16, borderWidth: 1, borderColor: colors.charcoal10 } as const;
+const dividerStyle = { borderTopWidth: 1, borderTopColor: colors.charcoal10 } as const;
+
+/** White bordered card that holds the lines of a group. */
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <YStack rounded={12} bg="white" px={16} borderWidth={1} borderColor="charcoal10">
+      {children}
+    </YStack>
+  );
+}
 
 export default function Cart() {
   const dispatch = useAppDispatch();
@@ -90,31 +101,40 @@ export default function Cart() {
 
   return (
     <Screen gap={20}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+      <XStack items="flex-end" justify="space-between" gap={12}>
         <View>
-          <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 28, fontWeight: '700', color: colors.charcoal }}>
+          <Text role="heading" style={{ fontFamily: serifFont }} fontSize={28} fontWeight="700" color="charcoal">
             Your cart
           </Text>
-          <Text style={{ marginTop: 2, color: colors.charcoal70 }}>
+          <Text mt={2} color="charcoal70">
             {items.length} {items.length === 1 ? 'title' : 'titles'}
           </Text>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <YStack items="flex-end" gap={6}>
           <Pressable onPress={() => router.push('/catalogue')} accessibilityRole="link" hitSlop={8}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>Continue shopping</Text>
+            <Text fontSize={14} fontWeight="600" color="accent">
+              Continue shopping
+            </Text>
           </Pressable>
           <Pressable onPress={() => actions.clear(cart)} accessibilityRole="button" hitSlop={8}>
-            <Text style={{ fontSize: 14, color: colors.charcoal50 }}>Clear cart</Text>
+            <Text fontSize={14} color="charcoal50">
+              Clear cart
+            </Text>
           </Pressable>
-        </View>
-      </View>
+        </YStack>
+      </XStack>
 
       {others.length > 0 && (
-        <View style={cardStyle}>
+        <Card>
           {others.map((item, i) => {
             const title = 'book' in item && item.book ? item.book.title : titleFromSlug(item.line.slug);
             return (
-              <View key={item.line.variantId} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.charcoal10 } : undefined}>
+              <Animated.View
+                key={item.line.variantId}
+                layout={LinearTransition.duration(200)}
+                exiting={FadeOut.duration(150)}
+                style={i > 0 ? dividerStyle : undefined}
+              >
                 {item.status === 'loading' ? (
                   <CartLineSkeleton />
                 ) : (
@@ -125,10 +145,10 @@ export default function Cart() {
                     onRemove={() => actions.remove(item.line, item.index, title)}
                   />
                 )}
-              </View>
+              </Animated.View>
             );
           })}
-        </View>
+        </Card>
       )}
 
       {GROUPS.map((group) => {
@@ -136,35 +156,44 @@ export default function Cart() {
         if (groupItems.length === 0) return null;
         const Icon = group.icon;
         return (
-          <View key={group.id} style={cardStyle}>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.charcoal10, paddingVertical: 12 }}
-            >
-              <Icon size={18} color={group.id === 'soldOut' ? colors.red600 : colors.forest} />
-              <Text accessibilityRole="header" style={{ fontWeight: '600', color: colors.charcoal }}>
-                {group.title}
-              </Text>
-              <Text style={{ fontSize: 14, color: colors.charcoal50 }}>· {group.note}</Text>
-            </View>
-            {groupItems.map((item, i) => (
-              <View key={item.line.variantId} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.charcoal10 } : undefined}>
-                <CartLineItem line={item.line} index={item.index} book={item.book} variant={item.variant} />
-              </View>
-            ))}
-          </View>
+          <Animated.View key={group.id} entering={FadeInDown.duration(220)} layout={LinearTransition.duration(200)}>
+            <Card>
+              <XStack items="center" flexWrap="wrap" gap={8} borderBottomWidth={1} borderBottomColor="charcoal10" py={12}>
+                <Icon size={18} color={group.id === 'soldOut' ? colors.red600 : colors.forest} />
+                <Text role="heading" fontWeight="600" color="charcoal">
+                  {group.title}
+                </Text>
+                <Text fontSize={14} color="charcoal50">
+                  · {group.note}
+                </Text>
+              </XStack>
+              {groupItems.map((item, i) => (
+                <Animated.View
+                  key={item.line.variantId}
+                  layout={LinearTransition.duration(200)}
+                  exiting={FadeOut.duration(150)}
+                  style={i > 0 ? dividerStyle : undefined}
+                >
+                  <CartLineItem line={item.line} index={item.index} book={item.book} variant={item.variant} />
+                </Animated.View>
+              ))}
+            </Card>
+          </Animated.View>
         );
       })}
 
-      <CartSummary
-        itemCount={itemCount}
-        subtotal={subtotal}
-        savings={coverTotal - subtotal}
-        voucherDiscount={voucherDiscount}
-        voucherCode={appliedVoucher?.code ?? null}
-        voucherSlot={<VoucherPicker subtotal={subtotal} applied={voucherForUi} />}
-        pending={others.length > 0}
-        soldOutCount={soldOutCount}
-      />
+      <Animated.View entering={FadeIn.duration(220)}>
+        <CartSummary
+          itemCount={itemCount}
+          subtotal={subtotal}
+          savings={coverTotal - subtotal}
+          voucherDiscount={voucherDiscount}
+          voucherCode={appliedVoucher?.code ?? null}
+          voucherSlot={<VoucherPicker subtotal={subtotal} applied={voucherForUi} />}
+          pending={others.length > 0}
+          soldOutCount={soldOutCount}
+        />
+      </Animated.View>
     </Screen>
   );
 }
@@ -173,11 +202,11 @@ function CartLoading() {
   return (
     <Screen gap={16}>
       <Skeleton width={180} height={34} />
-      <View style={cardStyle}>
+      <Card>
         {[0, 1, 2].map((i) => (
           <CartLineSkeleton key={i} />
         ))}
-      </View>
+      </Card>
       <Skeleton height={240} radius={12} />
     </Screen>
   );

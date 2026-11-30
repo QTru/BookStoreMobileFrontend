@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { AlertTriangle, ChevronRight, Tag, TicketPercent, X } from 'lucide-react-native';
 import { useAppDispatch } from '@/store/hooks';
 import type { Voucher } from '@/types/voucher.types';
@@ -39,26 +40,17 @@ function VoucherSheetTrigger({ subtotal, onApply }: { subtotal: number; onApply:
 
   return (
     <View>
-      <Text style={{ marginBottom: 4, fontSize: 14, fontWeight: '600', color: colors.charcoal }}>Voucher</Text>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Choose a voucher"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderStyle: 'dashed',
-          borderColor: colors.charcoal20,
-          paddingHorizontal: 12,
-          paddingVertical: 12,
-        }}
-      >
-        <TicketPercent size={18} color={colors.accent} />
-        <Text style={{ flex: 1, fontSize: 14, color: colors.charcoal70 }}>Enter or choose a voucher</Text>
-        <ChevronRight size={18} color={colors.charcoal50} />
+      <Text mb={4} fontSize={14} fontWeight="600" color="charcoal">
+        Voucher
+      </Text>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Choose a voucher">
+        <XStack items="center" gap={8} rounded={8} borderWidth={1} borderStyle="dashed" borderColor="charcoal20" px={12} py={12}>
+          <TicketPercent size={18} color={colors.accent} />
+          <Text flex={1} fontSize={14} color="charcoal70" text="left">
+            Enter or choose a voucher
+          </Text>
+          <ChevronRight size={18} color={colors.charcoal50} />
+        </XStack>
       </Pressable>
       {open && (
         <VoucherSheet
@@ -117,8 +109,8 @@ function VoucherSheet({ subtotal, onApply, onClose }: { subtotal: number; onAppl
 
   return (
     <Modal open variant="sheet" title="Vouchers" onClose={onClose}>
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+      <YStack gap={6}>
+        <XStack gap={8}>
           <TextInput
             value={query}
             onChangeText={(text) => {
@@ -147,22 +139,22 @@ function VoucherSheet({ subtotal, onApply, onClose }: { subtotal: number; onAppl
           <Button disabled={!query.trim()} loading={checking} onPress={() => void submitTyped()} style={{ alignSelf: 'stretch', justifyContent: 'center' }}>
             Apply
           </Button>
-        </View>
+        </XStack>
         {error && (
-          <Text accessibilityRole="alert" style={{ fontSize: 12, color: colors.red600 }}>
+          <Text role="alert" fontSize={12} color="red600" text="left">
             {error}
           </Text>
         )}
-      </View>
+      </YStack>
 
       {isLoading ? (
         <ActivityIndicator color={colors.accent} />
       ) : eligible.length + ineligible.length === 0 ? (
-        <Text style={{ paddingVertical: 12, textAlign: 'center', fontSize: 14, color: colors.charcoal50 }}>
+        <Text py={12} text="center" fontSize={14} color="charcoal50">
           {query.trim() ? 'No matching voucher. Press Apply to check the code.' : 'No vouchers right now.'}
         </Text>
       ) : (
-        <View style={{ gap: 12 }}>
+        <YStack gap={12}>
           <OptionGroup title="Available for this order" count={eligible.length}>
             {eligible.map((option, i) => (
               <VoucherOption key={option.voucher.code} option={option} best={i === 0} onChoose={() => onApply(option.voucher.code)} />
@@ -173,7 +165,7 @@ function VoucherSheet({ subtotal, onApply, onClose }: { subtotal: number; onAppl
               <VoucherOption key={option.voucher.code} option={option} />
             ))}
           </OptionGroup>
-        </View>
+        </YStack>
       )}
     </Modal>
   );
@@ -182,12 +174,12 @@ function VoucherSheet({ subtotal, onApply, onClose }: { subtotal: number; onAppl
 function OptionGroup({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   if (count === 0) return null;
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, color: colors.charcoal50 }}>
+    <YStack gap={6}>
+      <Text fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={0.5} color="charcoal50" text="left">
         {title} ({count})
       </Text>
       {children}
-    </View>
+    </YStack>
   );
 }
 
@@ -196,45 +188,37 @@ function VoucherOption({ option, best = false, onChoose }: { option: Option; bes
   const disabled = !check.eligible;
 
   return (
-    <Pressable
-      onPress={onChoose}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={{
-        flexDirection: 'row',
-        gap: 12,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: colors.charcoal10,
-        padding: 10,
-        opacity: disabled ? 0.5 : 1,
-      }}
-    >
-      <Tag size={16} color={disabled ? colors.charcoal50 : colors.accent} style={{ marginTop: 2 }} />
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: colors.charcoal }}>{voucher.code}</Text>
-          {best && (
-            <Text style={{ borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 4, fontSize: 10, fontWeight: '700', color: colors.white }}>
-              BEST
+    <Pressable onPress={onChoose} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }}>
+      <XStack gap={12} rounded={8} borderWidth={1} borderColor="charcoal10" p={10} opacity={disabled ? 0.5 : 1}>
+        <Tag size={16} color={disabled ? colors.charcoal50 : colors.accent} style={{ marginTop: 2 }} />
+        <YStack flex={1}>
+          <XStack items="center" gap={8}>
+            <Text fontSize={14} fontWeight="700" letterSpacing={0.5} color="charcoal">
+              {voucher.code}
+            </Text>
+            {best && (
+              <Text rounded={4} bg="accent" px={4} fontSize={10} fontWeight="700" color="white">
+                BEST
+              </Text>
+            )}
+          </XStack>
+          {voucher.campaignName && (
+            <Text numberOfLines={1} fontSize={12} color="charcoal70" text="left">
+              {voucher.campaignName}
             </Text>
           )}
-        </View>
-        {voucher.campaignName && (
-          <Text numberOfLines={1} style={{ fontSize: 12, color: colors.charcoal70 }}>
-            {voucher.campaignName}
+          <Text fontSize={12} color="charcoal60" text="left">
+            {describeVoucher(voucher)}
+            {voucher.minOrderAmount > 0 && ` · Min. order ${formatCurrency(voucher.minOrderAmount)}`}
           </Text>
-        )}
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
-          {describeVoucher(voucher)}
-          {voucher.minOrderAmount > 0 && ` · Min. order ${formatCurrency(voucher.minOrderAmount)}`}
+          <Text fontSize={11} color="charcoal50" text="left">
+            {voucherValidUntil(voucher)}
+          </Text>
+        </YStack>
+        <Text maxW={96} text="right" fontSize={12} fontWeight="600" color={check.eligible ? 'accent' : 'charcoal'}>
+          {check.eligible ? `Save ${formatCurrency(check.discount)}` : check.reason}
         </Text>
-        <Text style={{ fontSize: 11, color: colors.charcoal50 }}>{voucherValidUntil(voucher)}</Text>
-      </View>
-      <Text style={{ maxWidth: 96, textAlign: 'right', fontSize: 12, fontWeight: '600', color: check.eligible ? colors.accent : colors.charcoal }}>
-        {check.eligible ? `Save ${formatCurrency(check.discount)}` : check.reason}
-      </Text>
+      </XStack>
     </Pressable>
   );
 }
@@ -247,46 +231,51 @@ function AppliedVoucherCard({ applied, onRemove }: { applied: AppliedVoucher; on
 
   return (
     <View>
-      <Text style={{ marginBottom: 4, fontSize: 14, fontWeight: '600', color: colors.charcoal }}>Voucher</Text>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 8,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor: ok ? 'rgba(30,63,59,0.3)' : '#fcd34d',
-          backgroundColor: ok ? colors.forest05 : '#fffbeb',
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-        }}
+      <Text mb={4} fontSize={14} fontWeight="600" color="charcoal">
+        Voucher
+      </Text>
+      <XStack
+        items="flex-start"
+        gap={8}
+        rounded={8}
+        borderWidth={1}
+        borderColor={ok ? ('rgba(30,63,59,0.3)' as never) : ('#fcd34d' as never)}
+        bg={ok ? 'forest05' : 'amber50'}
+        px={12}
+        py={8}
       >
         {ok ? (
           <Tag size={16} color={colors.forest} style={{ marginTop: 2 }} />
         ) : (
           <AlertTriangle size={16} color={colors.amber500} style={{ marginTop: 2 }} />
         )}
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: colors.charcoal }}>
+        <YStack flex={1}>
+          <Text fontSize={14} fontWeight="700" letterSpacing={0.5} color="charcoal" text="left">
             {code}
-            {working && <Text style={{ fontWeight: '600', color: colors.accent }}>{`  −${formatCurrency(eligibility.discount)}`}</Text>}
+            {working && (
+              <Text fontWeight="600" color="accent">{`  −${formatCurrency(eligibility.discount)}`}</Text>
+            )}
           </Text>
           {voucher?.campaignName && (
-            <Text numberOfLines={1} style={{ fontSize: 12, color: colors.charcoal70 }}>
+            <Text numberOfLines={1} fontSize={12} color="charcoal70" text="left">
               {voucher.campaignName}
             </Text>
           )}
-          {loading && <Text style={{ fontSize: 12, color: colors.charcoal50 }}>Checking…</Text>}
+          {loading && (
+            <Text fontSize={12} color="charcoal50" text="left">
+              Checking…
+            </Text>
+          )}
           {!loading && !working && eligibility.reason && (
-            <Text style={{ fontSize: 12, color: '#92400e' }}>
+            <Text fontSize={12} color="amber700" text="left">
               {eligibility.reason.startsWith('Add ') ? `${eligibility.reason} to use this voucher` : eligibility.reason}
             </Text>
           )}
-        </View>
+        </YStack>
         <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remove voucher ${code}`} hitSlop={10}>
           <X size={16} color={colors.charcoal50} />
         </Pressable>
-      </View>
+      </XStack>
     </View>
   );
 }

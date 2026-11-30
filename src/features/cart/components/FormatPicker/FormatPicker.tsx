@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { ShoppingCart } from 'lucide-react-native';
 import { useAppSelector } from '@/store/hooks';
 import type { Variant } from '@/types/bookDetail.types';
@@ -6,6 +6,7 @@ import { formatCurrency } from '@/utils/formatCurrency';
 import { useGetBookDetailQuery } from '@/features/book-detail/services/bookDetailApi';
 import { isDigital } from '@/features/book-detail/bookDetailLabels';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import Modal from '@/components/common/Modal/Modal';
 import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import Skeleton from '@/components/common/Skeleton/Skeleton';
@@ -40,14 +41,14 @@ export default function FormatPicker({ slug, title, onClose }: FormatPickerProps
   return (
     <Modal open variant="sheet" title="Choose a format" description={title} onClose={onClose}>
       {isLoading ? (
-        <View style={{ gap: 8 }}>
+        <YStack gap={8}>
           <Skeleton height={64} radius={8} />
           <Skeleton height={64} radius={8} />
-        </View>
+        </YStack>
       ) : error || !book ? (
         <ErrorBanner message={error?.message ?? 'Failed to load formats'} onRetry={() => void refetch()} />
       ) : (
-        <View style={{ gap: 8 }}>
+        <YStack gap={8}>
           {book.variants.map((variant) => {
             const inCart = lines.find((l) => l.variantId === variant.id)?.quantity ?? 0;
             return (
@@ -60,7 +61,7 @@ export default function FormatPicker({ slug, title, onClose }: FormatPickerProps
               />
             );
           })}
-        </View>
+        </YStack>
       )}
     </Modal>
   );
@@ -77,44 +78,44 @@ function VariantRow({ variant, inCart, full, onAdd }: { variant: Variant; inCart
   else status = `In stock (${variant.availableQuantity})`;
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10, padding: 12 }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{FORMAT_LABELS[variant.formatType]}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-          <Text style={{ fontWeight: '700', color: colors.accent }}>{formatCurrency(variant.salePrice)}</Text>
+    <XStack items="center" gap={12} rounded={8} borderWidth={1} borderColor="charcoal10" p={12}>
+      <YStack flex={1} gap={2}>
+        <Text fontSize={14} fontWeight="600" color="charcoal" text="left">
+          {FORMAT_LABELS[variant.formatType]}
+        </Text>
+        <XStack flexWrap="wrap" items="baseline" columnGap={8}>
+          <Text fontWeight="700" color="accent">
+            {formatCurrency(variant.salePrice)}
+          </Text>
           {discountPercent > 0 && (
             <>
-              <Text style={{ fontSize: 12, color: colors.charcoal50, textDecorationLine: 'line-through' }}>
+              <Text fontSize={12} color="charcoal50" textDecorationLine="line-through">
                 {formatCurrency(variant.coverPrice)}
               </Text>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.accent }}>-{discountPercent}%</Text>
+              <Text fontSize={11} fontWeight="700" color="accent">
+                -{discountPercent}%
+              </Text>
             </>
           )}
-        </View>
-        <Text style={{ fontSize: 12, color: soldOut ? colors.red600 : colors.charcoal60 }}>
+        </XStack>
+        <Text fontSize={12} color={soldOut ? 'red600' : 'charcoal60'} text="left">
           {status}
-          {inCart > 0 && <Text style={{ color: colors.forest }}> · In cart: {inCart}</Text>}
+          {inCart > 0 && (
+            <Text fontSize={12} color="forest">
+              {' '}
+              · In cart: {inCart}
+            </Text>
+          )}
         </Text>
-      </View>
-      <Pressable
-        onPress={onAdd}
-        disabled={full}
-        accessibilityRole="button"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          borderRadius: 8,
-          backgroundColor: full ? colors.charcoal10 : colors.forest,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-        }}
-      >
-        <ShoppingCart size={15} color={full ? colors.charcoal50 : colors.paper} />
-        <Text style={{ fontSize: 14, fontWeight: '600', color: full ? colors.charcoal50 : colors.paper }}>
-          {soldOut ? 'Sold out' : full ? 'Max' : 'Add'}
-        </Text>
-      </Pressable>
-    </View>
+      </YStack>
+      <PressableScale onPress={onAdd} disabled={full} accessibilityRole="button">
+        <XStack items="center" gap={6} rounded={8} bg={full ? 'charcoal10' : 'forest'} px={12} py={10}>
+          <ShoppingCart size={15} color={full ? colors.charcoal50 : colors.paper} />
+          <Text fontSize={14} fontWeight="600" color={full ? 'charcoal50' : 'paper'}>
+            {soldOut ? 'Sold out' : full ? 'Max' : 'Add'}
+          </Text>
+        </XStack>
+      </PressableScale>
+    </XStack>
   );
 }

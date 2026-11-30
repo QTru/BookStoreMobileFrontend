@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { Combine, Laptop, UserRound, type LucideIcon } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import Button from '@/components/common/Button/Button';
@@ -48,7 +49,7 @@ export default function CartMergeDialog() {
       description={`This device: ${describe(prompt.guest)}. Your account: ${describe(prompt.server)}.`}
       onClose={() => confirm('MERGE')}
     >
-      <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+      <YStack role={'radiogroup' as never} gap={8}>
         {options.map(({ value, icon: Icon, title, detail }) => {
           const selected = choice === value;
           return (
@@ -57,27 +58,31 @@ export default function CartMergeDialog() {
               onPress={() => setChoice(value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: 12,
-                borderRadius: 8,
-                borderWidth: 2,
-                borderColor: selected ? colors.forest : colors.charcoal10,
-                backgroundColor: selected ? colors.forest05 : colors.white,
-                padding: 12,
-              }}
             >
-              <Icon size={20} color={colors.forest} style={{ marginTop: 2 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '600', color: colors.charcoal }}>{title}</Text>
-                <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{detail}</Text>
-              </View>
+              <XStack
+                items="flex-start"
+                gap={12}
+                rounded={8}
+                borderWidth={2}
+                borderColor={selected ? 'forest' : 'charcoal10'}
+                bg={selected ? 'forest05' : 'white'}
+                p={12}
+              >
+                <Icon size={20} color={colors.forest} style={{ marginTop: 2 }} />
+                <YStack flex={1}>
+                  <Text fontWeight="600" color="charcoal" text="left">
+                    {title}
+                  </Text>
+                  <Text fontSize={14} color="charcoal60" text="left">
+                    {detail}
+                  </Text>
+                </YStack>
+              </XStack>
             </Pressable>
           );
         })}
-      </View>
-      <Text style={{ fontSize: 12, color: colors.charcoal50 }}>
+      </YStack>
+      <Text fontSize={12} color="charcoal50" text="left">
         E-books you already own are removed, and quantities are limited to what is in stock.
       </Text>
       <Button fullWidth onPress={() => confirm(choice)}>
