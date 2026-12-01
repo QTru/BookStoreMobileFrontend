@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { Banknote, CreditCard, Landmark, Wallet, type LucideIcon } from 'lucide-react-native';
 import { PAYMENT_METHOD } from '@/features/orders/orderLabels';
 import type { PaymentMethod } from '@/types/order.types';
@@ -25,34 +25,38 @@ interface PaymentMethodSectionProps {
 export default function PaymentMethodSection({ step, allowed, value, onChange, hasDigital }: PaymentMethodSectionProps) {
   return (
     <CheckoutSection step={step} icon={CreditCard} title="Payment method">
-      <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+      <YStack gap={8} role={'radiogroup' as never}>
         {OPTIONS.map(({ value: method, icon: Icon, detail }) => {
           const enabled = allowed.includes(method);
           return (
             <RadioCard key={method} selected={value === method} disabled={!enabled} onPress={() => onChange(method)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <XStack items="center" gap={8}>
                 <Icon size={18} color={colors.forest} />
-                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{PAYMENT_METHOD[method]}</Text>
+                <Text fontSize={14} fontWeight="600" color="charcoal">
+                  {PAYMENT_METHOD[method]}
+                </Text>
                 {method !== 'COD' && (
-                  <View style={{ borderRadius: 4, backgroundColor: '#fef3c7', paddingHorizontal: 6, paddingVertical: 1 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#92400e' }}>Demo</Text>
+                  <View rounded={4} bg={'#fef3c7' as never} px={6} py={1}>
+                    <Text fontSize={11} fontWeight="600" color="amber700">
+                      Demo
+                    </Text>
                   </View>
                 )}
-              </View>
-              <Text style={{ marginTop: 2, fontSize: 13, color: colors.charcoal60 }}>
+              </XStack>
+              <Text mt={2} fontSize={13} color="charcoal60" text="left">
                 {enabled ? detail : 'Not available for orders with only e-books or audiobooks.'}
               </Text>
             </RadioCard>
           );
         })}
-      </View>
+      </YStack>
       {value && value !== 'COD' && (
-        <Text style={{ marginTop: 12, fontSize: 12, color: colors.charcoal50 }}>
+        <Text mt={12} fontSize={12} color="charcoal50" text="left">
           Online payments are simulated in this demo: no money is taken. You will confirm the payment on the next screen.
         </Text>
       )}
       {value === 'COD' && hasDigital && (
-        <Text style={{ marginTop: 12, borderRadius: 6, backgroundColor: '#fffbeb', padding: 12, fontSize: 12, color: '#92400e' }}>
+        <Text mt={12} rounded={6} bg="amber50" p={12} fontSize={12} color="amber700" text="left">
           The e-books in this order unlock in your library once you have paid on delivery. Pay online to read them right away.
         </Text>
       )}

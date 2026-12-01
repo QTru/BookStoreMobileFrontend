@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import { MapPin, Plus } from 'lucide-react-native';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
 import FormField from '@/components/common/FormField/FormField';
@@ -40,44 +40,50 @@ export default function AddressSection(props: AddressSectionProps) {
   return (
     <CheckoutSection step={1} icon={MapPin} title="Delivery address">
       {error && (
-        <View style={{ marginBottom: 12 }}>
+        <View mb={12}>
           <ErrorBanner message={error} />
         </View>
       )}
       {loading ? (
-        <View style={{ gap: 8 }}>
+        <YStack gap={8}>
           <Skeleton height={80} radius={10} />
           <Skeleton height={80} radius={10} />
-        </View>
+        </YStack>
       ) : (
-        <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+        <YStack gap={8} role={'radiogroup' as never}>
           {addresses.map((address) => (
             <RadioCard key={address.id} selected={choice === address.id} onPress={() => onChoose(address.id)}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 }}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{address.recipientName}</Text>
-                <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{address.phone}</Text>
+              <XStack flexWrap="wrap" items="center" columnGap={8} rowGap={4}>
+                <Text fontSize={14} fontWeight="600" color="charcoal">
+                  {address.recipientName}
+                </Text>
+                <Text fontSize={14} color="charcoal60">
+                  {address.phone}
+                </Text>
                 {address.isDefault && (
-                  <View style={{ borderRadius: 4, backgroundColor: colors.forest10, paddingHorizontal: 6, paddingVertical: 1 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.forest }}>Default</Text>
+                  <View rounded={4} bg="forest10" px={6} py={1}>
+                    <Text fontSize={12} fontWeight="600" color="forest">
+                      Default
+                    </Text>
                   </View>
                 )}
-              </View>
-              <Text style={{ marginTop: 2, fontSize: 14, color: colors.charcoal70 }}>
+              </XStack>
+              <Text mt={2} fontSize={14} color="charcoal70" text="left">
                 {address.addressLine}, {formatArea(address)}
               </Text>
             </RadioCard>
           ))}
 
           <RadioCard selected={choice === 'new'} onPress={() => onChoose('new')}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <XStack items="center" gap={8}>
               <Plus size={16} color={colors.forest} />
-              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+              <Text fontSize={14} fontWeight="600" color="charcoal">
                 {addresses.length === 0 ? 'Enter a delivery address' : 'Deliver to another address'}
               </Text>
-            </View>
+            </XStack>
             {choice === 'new' && <NewAddressForm {...props} />}
           </RadioCard>
-        </View>
+        </YStack>
       )}
     </CheckoutSection>
   );
@@ -85,7 +91,7 @@ export default function AddressSection(props: AddressSectionProps) {
 
 function NewAddressForm({ form, errors, onField, saveToBook, onSaveToBook, bookFull }: AddressSectionProps) {
   return (
-    <View style={{ marginTop: 12, gap: 14, borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 14 }}>
+    <YStack mt={12} gap={14} borderTopWidth={1} borderTopColor="charcoal10" pt={14}>
       <FormField label="Recipient name" autoComplete="name" textContentType="name" value={form.recipientName} onChangeText={(v) => onField('recipientName', v)} error={errors.recipientName} />
       <FormField
         label="Phone"
@@ -116,7 +122,7 @@ function NewAddressForm({ form, errors, onField, saveToBook, onSaveToBook, bookF
         error={errors.province}
       />
       {bookFull ? (
-        <Text style={{ fontSize: 12, color: colors.charcoal50 }}>
+        <Text fontSize={12} color="charcoal50" text="left">
           Your address book is full ({MAX_ADDRESSES} addresses), so this address is used for this order only.
         </Text>
       ) : (
@@ -124,13 +130,13 @@ function NewAddressForm({ form, errors, onField, saveToBook, onSaveToBook, bookF
           <Checkbox checked={saveToBook} onChange={onSaveToBook}>
             Save to my address book
           </Checkbox>
-          <Text style={{ marginLeft: 30, fontSize: 12, color: colors.charcoal50 }}>
+          <Text ml={30} fontSize={12} color="charcoal50" text="left">
             {saveToBook
               ? 'You will be asked for your password when you place the order.'
               : 'Otherwise it is used for this order only.'}
           </Text>
         </View>
       )}
-    </View>
+    </YStack>
   );
 }

@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { router } from 'expo-router';
+import { Text, XStack, YStack } from 'tamagui';
 import { AlertTriangle, ArrowLeft, Lock, Truck } from 'lucide-react-native';
 import BookCover from '@/components/common/BookCover/BookCover';
 import Button from '@/components/common/Button/Button';
@@ -18,12 +19,16 @@ interface CheckoutSummaryProps {
   onPlaceOrder: () => void;
 }
 
-function Row({ label, value, color }: { label: string; value: string; color?: string }) {
+function Row({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ flex: 1, fontSize: 14, color: color ?? colors.charcoal70 }}>{label}</Text>
-      <Text style={{ fontSize: 14, color: color ?? colors.charcoal }}>{value}</Text>
-    </View>
+    <XStack justify="space-between" gap={12}>
+      <Text flex={1} fontSize={14} color={accent ? 'accent' : 'charcoal70'} text="left">
+        {label}
+      </Text>
+      <Text fontSize={14} color={accent ? 'accent' : 'charcoal'}>
+        {value}
+      </Text>
+    </XStack>
   );
 }
 
@@ -31,66 +36,72 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
 export default function CheckoutSummary({ quote, placing, refreshing, onPlaceOrder }: CheckoutSummaryProps) {
   const copies = quote.lines.reduce((sum, l) => sum + l.quantity, 0);
   return (
-    <View style={{ gap: 14, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 16 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 20, fontWeight: '700', color: colors.charcoal }}>
+    <YStack gap={14} rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={16}>
+      <Text role="heading" style={{ fontFamily: serifFont }} fontSize={20} fontWeight="700" color="charcoal" text="left">
         Order summary
       </Text>
 
-      <View style={{ gap: 12 }}>
+      <YStack gap={12}>
         {quote.lines.map((line) => (
-          <View key={line.variantId} style={{ flexDirection: 'row', gap: 12 }}>
+          <XStack key={line.variantId} gap={12}>
             <Pressable onPress={() => router.push(`/books/${line.slug}` as never)} accessibilityRole="link" accessibilityLabel={line.title}>
               <BookCover src={line.coverUrl} title={line.title} iconSize={16} style={{ width: 48, borderRadius: 4 }} />
             </Pressable>
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+            <YStack flex={1}>
+              <Text numberOfLines={2} fontSize={14} fontWeight="600" color="charcoal" text="left">
                 {line.title}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+              <Text fontSize={12} color="charcoal60" text="left">
                 {FORMAT_LABELS[line.formatType]} · {line.quantity} × {formatCurrency(line.unitPrice)}
               </Text>
-            </View>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{formatCurrency(line.amount)}</Text>
-          </View>
+            </YStack>
+            <Text fontSize={14} fontWeight="600" color="charcoal">
+              {formatCurrency(line.amount)}
+            </Text>
+          </XStack>
         ))}
-      </View>
+      </YStack>
 
-      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 14 }}>
+      <YStack gap={8} borderTopWidth={1} borderTopColor="charcoal10" pt={14}>
         <Row label={`Subtotal (${copies} ${copies === 1 ? 'item' : 'items'})`} value={formatCurrency(quote.subtotal)} />
         {quote.voucherDiscount > 0 && (
-          <Row label={`Voucher (${quote.voucherCode})`} value={`−${formatCurrency(quote.voucherDiscount)}`} color={colors.accent} />
+          <Row label={`Voucher (${quote.voucherCode})`} value={`−${formatCurrency(quote.voucherDiscount)}`} accent />
         )}
         <Row
           label="Shipping"
           value={!quote.requiresAddress ? 'No shipping' : quote.shippingFee > 0 ? formatCurrency(quote.shippingFee) : 'Free'}
         />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 12 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.charcoal }}>Total</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.accent }}>{formatCurrency(quote.total)}</Text>
-        </View>
-      </View>
+        <XStack justify="space-between" borderTopWidth={1} borderTopColor="charcoal10" pt={12}>
+          <Text fontSize={16} fontWeight="700" color="charcoal">
+            Total
+          </Text>
+          <Text fontSize={16} fontWeight="700" color="accent">
+            {formatCurrency(quote.total)}
+          </Text>
+        </XStack>
+      </YStack>
 
       {quote.voucherReason && (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 6, backgroundColor: '#fffbeb', padding: 12 }}>
-          <AlertTriangle size={14} color="#92400e" style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, fontSize: 12, color: '#92400e' }}>
+        <XStack items="flex-start" gap={8} rounded={6} bg="amber50" p={12}>
+          <AlertTriangle size={14} color={colors.amber700} style={{ marginTop: 2 }} />
+          <Text flex={1} fontSize={12} color="amber700" text="left">
             {quote.voucherReason}.{' '}
-            <Text onPress={() => router.push('/cart' as never)} accessibilityRole="link" style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
+            <Text onPress={() => router.push('/cart' as never)} role="link" fontSize={12} fontWeight="600" color="amber700" textDecorationLine="underline">
               Change it in your cart
             </Text>
           </Text>
-        </View>
+        </XStack>
       )}
       {quote.freeShippingRemaining > 0 && (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 6, backgroundColor: colors.forest05, padding: 12 }}>
+        <XStack items="flex-start" gap={8} rounded={6} bg="forest05" p={12}>
           <Truck size={14} color={colors.forest} style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, fontSize: 12, color: colors.forest }}>
+          <Text flex={1} fontSize={12} color="forest" text="left">
             Add {formatCurrency(quote.freeShippingRemaining)} more for free shipping (orders from {formatCurrency(quote.freeShippingFrom)}).
           </Text>
-        </View>
+        </XStack>
       )}
       {quote.soldOutCount > 0 && (
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        <Text fontSize={12} color="charcoal60" text="left">
           {quote.soldOutCount === 1
             ? '1 out-of-stock item stays in your cart and is not part of this order.'
             : `${quote.soldOutCount} out-of-stock items stay in your cart and are not part of this order.`}
@@ -106,14 +117,14 @@ export default function CheckoutSummary({ quote, placing, refreshing, onPlaceOrd
       >
         {placing ? 'Placing order…' : `Place order · ${formatCurrency(quote.total)}`}
       </Button>
-      <Pressable
-        onPress={() => router.push('/cart' as never)}
-        accessibilityRole="link"
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}
-      >
-        <ArrowLeft size={14} color={colors.charcoal60} />
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>Back to cart</Text>
+      <Pressable onPress={() => router.push('/cart' as never)} accessibilityRole="link">
+        <XStack items="center" justify="center" gap={4}>
+          <ArrowLeft size={14} color={colors.charcoal60} />
+          <Text fontSize={14} color="charcoal60">
+            Back to cart
+          </Text>
+        </XStack>
       </Pressable>
-    </View>
+    </YStack>
   );
 }

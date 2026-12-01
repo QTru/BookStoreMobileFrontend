@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, XStack, YStack } from 'tamagui';
 import type { LucideIcon } from 'lucide-react-native';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
@@ -17,18 +18,20 @@ export default function CheckoutSection({
   children: ReactNode;
 }) {
   return (
-    <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.forest }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.white }}>{step}</Text>
+    <YStack rounded={12} bg="white" borderWidth={1} borderColor="charcoal10" p={14}>
+      <XStack items="center" gap={8} mb={14}>
+        <View w={28} h={28} rounded={14} items="center" justify="center" bg="forest">
+          <Text fontSize={14} fontWeight="600" color="white">
+            {step}
+          </Text>
         </View>
         <Icon size={18} color={colors.forest} />
-        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 18, fontWeight: '700', color: colors.charcoal }}>
+        <Text role="heading" style={{ fontFamily: serifFont }} fontSize={18} fontWeight="700" color="charcoal">
           {title}
         </Text>
-      </View>
+      </XStack>
       {children}
-    </View>
+    </YStack>
   );
 }
 
@@ -52,36 +55,32 @@ export function RadioCard({
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled: !!disabled }}
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 12,
-          borderRadius: 10,
-          borderWidth: 2,
-          padding: 12,
-          opacity: disabled ? 0.6 : 1,
-          borderColor: selected ? colors.forest : colors.charcoal10,
-          backgroundColor: selected ? colors.forest05 : colors.white,
-        },
-        style,
-      ]}
+      style={style}
     >
-      <View
-        style={{
-          marginTop: 2,
-          width: 18,
-          height: 18,
-          borderRadius: 9,
-          borderWidth: 2,
-          borderColor: selected ? colors.forest : colors.charcoal20,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <XStack
+        items="flex-start"
+        gap={12}
+        rounded={10}
+        borderWidth={2}
+        p={12}
+        opacity={disabled ? 0.6 : 1}
+        borderColor={selected ? 'forest' : 'charcoal10'}
+        bg={selected ? 'forest05' : 'white'}
       >
-        {selected && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.forest }} />}
-      </View>
-      <View style={{ flex: 1 }}>{children}</View>
+        <View
+          mt={2}
+          w={18}
+          h={18}
+          rounded={9}
+          borderWidth={2}
+          borderColor={selected ? 'forest' : 'charcoal20'}
+          items="center"
+          justify="center"
+        >
+          {selected && <View w={8} h={8} rounded={4} bg="forest" />}
+        </View>
+        <View flex={1}>{children}</View>
+      </XStack>
     </Pressable>
   );
 }

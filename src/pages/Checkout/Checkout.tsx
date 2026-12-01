@@ -1,5 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { Text, XStack, YStack } from 'tamagui';
 import { router } from 'expo-router';
 import { NotebookPen, PackageOpen, RefreshCw } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -34,20 +36,30 @@ const isConflict = (body: unknown): body is CheckoutConflict =>
 
 function Header() {
   return (
-    <View style={{ gap: 4 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 26, fontWeight: '700', color: colors.charcoal }}>
+    <YStack gap={4}>
+      <Text role="heading" style={{ fontFamily: serifFont }} fontSize={26} fontWeight="700" color="charcoal" text="left">
         Checkout
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <XStack items="center" gap={8}>
         <Pressable onPress={() => router.push('/cart' as never)} accessibilityRole="link" hitSlop={8}>
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Cart</Text>
+          <Text fontSize={12} color="charcoal60">
+            Cart
+          </Text>
         </Pressable>
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>›</Text>
-        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal }}>Checkout</Text>
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>›</Text>
-        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Done</Text>
-      </View>
-    </View>
+        <Text fontSize={12} color="charcoal60">
+          ›
+        </Text>
+        <Text fontSize={12} fontWeight="600" color="charcoal">
+          Checkout
+        </Text>
+        <Text fontSize={12} color="charcoal60">
+          ›
+        </Text>
+        <Text fontSize={12} color="charcoal60">
+          Done
+        </Text>
+      </XStack>
+    </YStack>
   );
 }
 
@@ -281,22 +293,21 @@ export default function Checkout() {
         />
       </CheckoutSection>
       {!needsAddress && (
-        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>
+        <Text fontSize={14} color="charcoal60" text="left">
           Only e-books and audiobooks: nothing is shipped. They appear in your library once the payment goes through.
         </Text>
       )}
 
       {banner &&
         (banner.tone === 'changed' ? (
-          <View
-            accessibilityRole="alert"
-            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 6, backgroundColor: '#fffbeb', padding: 12 }}
-          >
-            <RefreshCw size={18} color="#92400e" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, fontSize: 14, color: '#92400e' }}>
-              {banner.message} The summary now shows the current prices and stock.
-            </Text>
-          </View>
+          <Animated.View entering={FadeIn.duration(200)}>
+            <XStack role="alert" items="flex-start" gap={8} rounded={6} bg="amber50" p={12}>
+              <RefreshCw size={18} color={colors.amber700} style={{ marginTop: 1 }} />
+              <Text flex={1} fontSize={14} color="amber700" text="left">
+                {banner.message} The summary now shows the current prices and stock.
+              </Text>
+            </XStack>
+          </Animated.View>
         ) : (
           <ErrorBanner message={banner.message} />
         ))}
