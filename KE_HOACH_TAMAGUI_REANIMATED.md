@@ -101,7 +101,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 
 **Hoàn thiện**
 - [x] P40 `chore(cleanup)` — xóa shim `colors.ts` và code chết, rà lint toàn bộ, offline/empty/error, pull-to-refresh, safe area, trợ năng.
-- [ ] P41 `docs` — cập nhật `CLAUDE.md` (trạng thái, Component API mới), chuẩn bị EAS build `development`/`preview`.
+- [x] P41 `docs` — cập nhật `CLAUDE.md` (trạng thái, Component API mới), chuẩn bị EAS build `development`/`preview`.
 
 ## 5. Kiểm thử mỗi giai đoạn
 - Tĩnh: `tsc`, `expo lint`, `expo-doctor`.
