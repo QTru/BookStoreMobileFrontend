@@ -1,13 +1,13 @@
 import { colors } from '@/styles/colors';
 import type { DeliveryState, OrderStatus, PaymentMethod, PaymentStatus, ShipmentStatus } from '@/types/order.types';
 
-export const ORDER_STATUS: Record<OrderStatus, { label: string; badge: string; bg: string; fg: string }> = {
-  PENDING: { label: 'Awaiting confirmation', badge: 'bg-amber-100 text-amber-800', bg: '#fef3c7', fg: '#92400e' },
-  CONFIRMED: { label: 'Confirmed', badge: 'bg-sky-100 text-sky-800', bg: '#e0f2fe', fg: '#075985' },
-  PROCESSING: { label: 'Processing', badge: 'bg-sky-100 text-sky-800', bg: '#e0f2fe', fg: '#075985' },
-  SHIPPING: { label: 'Shipping', badge: 'bg-indigo-100 text-indigo-800', bg: '#e0e7ff', fg: '#3730a3' },
-  COMPLETED: { label: 'Completed', badge: 'bg-forest/10 text-forest', bg: colors.forest10, fg: colors.forest },
-  CANCELLED: { label: 'Cancelled', badge: 'bg-charcoal/10 text-charcoal/70', bg: colors.charcoal10, fg: colors.charcoal70 },
+export const ORDER_STATUS: Record<OrderStatus, { label: string; bg: string; fg: string }> = {
+  PENDING: { label: 'Awaiting confirmation', bg: '#fef3c7', fg: '#92400e' },
+  CONFIRMED: { label: 'Confirmed', bg: '#e0f2fe', fg: '#075985' },
+  PROCESSING: { label: 'Processing', bg: '#e0f2fe', fg: '#075985' },
+  SHIPPING: { label: 'Shipping', bg: '#e0e7ff', fg: '#3730a3' },
+  COMPLETED: { label: 'Completed', bg: colors.forest10, fg: colors.forest },
+  CANCELLED: { label: 'Cancelled', bg: colors.charcoal10, fg: colors.charcoal70 },
 };
 
 /** An order in one of these states no longer changes, so the detail screen stops polling. */

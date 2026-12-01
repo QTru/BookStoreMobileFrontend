@@ -133,7 +133,7 @@ export default function ReviewsTab({ slug, rating }: ReviewsTabProps) {
               </XStack>
               <StarRating rating={review.rating} />
               {review.comment && (
-                <Text fontSize={14} lineHeight={20} color="charcoal" text="left">
+                <Text lineHeight={1.43} fontSize={14} color="charcoal" text="left">
                   {review.comment}
                 </Text>
               )}

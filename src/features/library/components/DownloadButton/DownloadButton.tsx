@@ -80,7 +80,7 @@ export default function DownloadButton({ item }: { item: LibraryItem }) {
         {label}
       </Button>
       <Modal open={asking} title="Download this book?" onClose={() => !busy && setAsking(false)}>
-        <Text fontSize={14} lineHeight={20} color="charcoal70" text="left">
+        <Text lineHeight={1.43} fontSize={14} color="charcoal70" text="left">
           Once you download{' '}
           <Text fontWeight="700" color="charcoal70">
             {item.title}

@@ -50,7 +50,7 @@ export default function CartLineItem({ line, index, book, variant }: CartLineIte
         </Pressable>
 
         <YStack flex={1} gap={6}>
-          <Text onPress={open} numberOfLines={2} style={{ fontFamily: serifFont }} fontWeight="700" lineHeight={20} color="charcoal" text="left">
+          <Text onPress={open} numberOfLines={2} style={{ fontFamily: serifFont }} lineHeight={1.25} fontWeight="700" color="charcoal" text="left">
             {book.title}
           </Text>
           {authors.length > 0 && (

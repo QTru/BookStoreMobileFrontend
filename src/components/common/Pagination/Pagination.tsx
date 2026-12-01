@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { Text, XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 interface PaginationProps {
@@ -34,7 +35,7 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
   if (totalPages <= 1) return null;
 
   return (
-    <View accessibilityRole="toolbar" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    <XStack role={'toolbar' as never} flexWrap="wrap" items="center" justify="center" gap={4}>
       <Pressable
         onPress={() => onPageChange(page - 1)}
         disabled={page === 1}
@@ -47,7 +48,7 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
 
       {getPageItems(page, totalPages).map((item, i) =>
         item === 'gap' ? (
-          <Text key={`gap-${i}`} style={{ paddingHorizontal: 4, color: colors.charcoal50 }}>
+          <Text key={`gap-${i}`} px={4} color="charcoal50">
             …
           </Text>
         ) : (
@@ -58,7 +59,7 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
             accessibilityState={{ selected: item === page }}
             style={[cell, item === page ? { backgroundColor: colors.forest } : null]}
           >
-            <Text style={{ fontSize: 14, fontWeight: item === page ? '600' : '400', color: item === page ? colors.paper : colors.charcoal }}>
+            <Text fontSize={14} fontWeight={item === page ? '600' : '400'} color={item === page ? 'paper' : 'charcoal'}>
               {item}
             </Text>
           </Pressable>
@@ -74,6 +75,6 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
       >
         <ChevronRight size={18} color={colors.charcoal} />
       </Pressable>
-    </View>
+    </XStack>
   );
 }

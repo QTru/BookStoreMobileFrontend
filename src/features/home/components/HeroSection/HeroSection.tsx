@@ -20,10 +20,10 @@ export default function HeroSection() {
       <Text fontSize={12} fontWeight="600" letterSpacing={2} textTransform="uppercase" color="accent">
         Online bookstore
       </Text>
-      <Text mt={10} style={{ fontFamily: serifFont }} fontSize={32} fontWeight="700" lineHeight={38} color="paper">
+      <Text mt={10} style={{ fontFamily: serifFont }} lineHeight={1.19} fontSize={32} fontWeight="700" color="paper">
         Find your next favourite read
       </Text>
-      <Text mt={12} fontSize={15} lineHeight={22} color="paper70">
+      <Text lineHeight={1.47} mt={12} fontSize={15} color="paper70">
         Thousands of titles in print, e-book and audiobook, delivered to your door or straight to your device.
       </Text>
       <View mt={20}>

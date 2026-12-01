@@ -155,7 +155,7 @@ function WishlistRow({
         </Pressable>
         <YStack flex={1} gap={4}>
           <XStack items="flex-start" gap={8}>
-            <Text onPress={onOpen} numberOfLines={2} flex={1} style={{ fontFamily: serifFont }} fontWeight="700" lineHeight={20} color="charcoal" text="left">
+            <Text onPress={onOpen} numberOfLines={2} flex={1} style={{ fontFamily: serifFont }} lineHeight={1.25} fontWeight="700" color="charcoal" text="left">
               {book.title}
             </Text>
             <Pressable

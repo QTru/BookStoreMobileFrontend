@@ -113,10 +113,9 @@ function LibraryCard({ item }: { item: LibraryItem }) {
             role="heading"
             fontSize={17}
             fontWeight="700"
-            lineHeight={22}
             color="charcoal"
             text="left"
-            style={{ fontFamily: serifFont }}
+            style={{ fontFamily: serifFont }} lineHeight={1.3}
           >
             {item.title}
           </Text>

@@ -130,7 +130,7 @@ function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requ
         </Animated.View>
 
         <YStack gap={8}>
-          <Text role="heading" style={{ fontFamily: serifFont }} fontSize={26} fontWeight="700" lineHeight={32} color="charcoal" text="left">
+          <Text role="heading" style={{ fontFamily: serifFont }} lineHeight={1.23} fontSize={26} fontWeight="700" color="charcoal" text="left">
             {book.title}
           </Text>
           {byline !== '' && (
@@ -170,7 +170,7 @@ function BookDetailView({ book, requestedVariant }: { book: BookDetailData; requ
                 id: 'description',
                 label: 'Description',
                 content: book.description ? (
-                  <Text fontSize={15} lineHeight={23} color="charcoal" text="left">
+                  <Text lineHeight={1.53} fontSize={15} color="charcoal" text="left">
                     {book.description}
                   </Text>
                 ) : (

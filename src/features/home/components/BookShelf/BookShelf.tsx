@@ -53,6 +53,7 @@ export default function BookShelf({ title, books, loading, error, onRetry, viewA
         <ErrorBanner message={error} onRetry={onRetry} />
       ) : loading ? (
         <FlatList
+          key="skeleton"
           horizontal
           scrollEnabled={false}
           data={SKELETONS}
@@ -64,7 +65,9 @@ export default function BookShelf({ title, books, loading, error, onRetry, viewA
         />
       ) : (
         // Bleeds to the screen edges (negative margin cancels the screen padding).
+        // A different key: FlatList refuses a changed onViewableItemsChanged, so the loaded list must be a new instance.
         <FlatList
+          key="books"
           horizontal
           showsHorizontalScrollIndicator={false}
           {...impressions}

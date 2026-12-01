@@ -100,7 +100,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P39 `refactor(admin)` — StockReceipt tạo/sửa: ReceiptForm, "+ New supplier" (**kiểm thử kỹ**).
 
 **Hoàn thiện**
-- [ ] P40 `chore(cleanup)` — xóa shim `colors.ts` và code chết, rà lint toàn bộ, offline/empty/error, pull-to-refresh, safe area, trợ năng.
+- [x] P40 `chore(cleanup)` — xóa shim `colors.ts` và code chết, rà lint toàn bộ, offline/empty/error, pull-to-refresh, safe area, trợ năng.
 - [ ] P41 `docs` — cập nhật `CLAUDE.md` (trạng thái, Component API mới), chuẩn bị EAS build `development`/`preview`.
 
 ## 5. Kiểm thử mỗi giai đoạn
