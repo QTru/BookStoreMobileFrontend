@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { XStack } from 'tamagui';
 import { XCircle } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import Button from '@/components/common/Button/Button';
@@ -45,14 +45,14 @@ export default function CancelUnpaidOrderButton({ code, onCancelled }: CancelUnp
         description={`Order ${code} has not been paid. Cancelling it releases the books held for you and gives back the voucher, if any.`}
         onClose={() => setOpen(false)}
       >
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+        <XStack justify="flex-end" gap={8}>
           <Button variant="ghost" onPress={() => setOpen(false)}>
             Keep order
           </Button>
           <Button variant="danger" loading={isLoading} onPress={() => void confirm()}>
             Cancel order
           </Button>
-        </View>
+        </XStack>
       </Modal>
     </>
   );

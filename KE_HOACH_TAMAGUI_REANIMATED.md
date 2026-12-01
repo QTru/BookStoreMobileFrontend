@@ -77,7 +77,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P18 `refactor(wishlist)` — Wishlist (nút tim "pop").
 - [x] P19 `refactor(cart)` — Cart, VoucherPicker, CartMergeDialog, sự kiện giỏ của khách.
 - [x] P20 `refactor(checkout)` — Checkout.
-- [ ] P21 `refactor(checkout)` — CheckoutPay: polling trạng thái thanh toán + đếm ngược.
+- [x] P21 `refactor(checkout)` — CheckoutPay: polling trạng thái thanh toán + đếm ngược.
 - [x] P22 `refactor(orders)` — Orders (polling, cuộn vô hạn).
 - [x] P23 `refactor(orders)` — OrderDetail.
 - [x] P24 `refactor(library)` — Library, DownloadButton.
