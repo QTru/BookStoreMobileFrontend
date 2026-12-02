@@ -1,11 +1,14 @@
-import { useState, type SubmitEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Plus } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
 import SelectField from '@/components/common/SelectField/SelectField';
 import Checkbox from '@/components/common/Checkbox/Checkbox';
+import Button from '@/components/common/Button/Button';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
+import { colors } from '@/styles/colors';
 import type { FormatType } from '@/types/catalogue.types';
 import type { FileFormat } from '@/types/bookDetail.types';
 import type { AdminLookups, AdminVariant, BookStatus, VariantInput } from '@/types/admin.types';
@@ -13,7 +16,6 @@ import { useCreatePublisherMutation } from '../../services/adminApi';
 import { hasErrors, validateVariant, type VariantField } from '../../adminValidation';
 import { adminError, routeFieldError } from '../../adminErrors';
 import { BOOK_STATUS } from '../../adminLabels';
-import { buttonClass } from '../../adminStyles';
 import NameDialog from '../NameDialog/NameDialog';
 
 const FIELDS: readonly VariantField[] = [
@@ -106,7 +108,7 @@ const toInput = (d: Draft): VariantInput => ({
 });
 
 /**
- * Add / edit one edition. The fields follow the format: pages and weight for printed books, file
+ * Add / edit one edition (bottom sheet). The fields follow the format: pages and weight for printed books, file
  * details for e-books and audiobooks. Stock is not edited here (it comes in with goods receipts).
  */
 export default function VariantDialog({
@@ -131,7 +133,7 @@ export default function VariantDialog({
       title={variant ? `Edit edition ${variant.sku}` : 'Add an edition'}
       description={variant ? undefined : 'Printed editions start with 0 in stock: stock comes in with goods receipts.'}
       onClose={onClose}
-      size="max-w-2xl"
+      variant="sheet"
     >
       {open && (
         <VariantForm
@@ -185,8 +187,7 @@ function VariantForm({
   const sale = Number(draft.salePrice);
   const discount = cover > 0 && sale > 0 && sale < cover ? Math.round((1 - sale / cover) * 100) : 0;
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = async () => {
     const input = toInput(draft);
     const next = validateVariant(input);
     setErrors(next);
@@ -204,77 +205,62 @@ function VariantForm({
 
   return (
     <>
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+      <View style={{ gap: 16 }}>
         {banner && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+          <Text
+            accessibilityRole="alert"
+            style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 13, color: colors.red700 }}
+          >
             {banner}
-          </p>
+          </Text>
         )}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField
-            label="Format"
-            value={draft.formatType}
-            onChange={(e) => {
-              const f = e.target.value as FormatType;
-              set('formatType', f);
-              if (isDigital(f)) set('fileFormat', FILE_FORMATS[f as 'EBOOK' | 'AUDIOBOOK'][0]);
-            }}
-            error={errors.formatType}
-            hint={variant && variant.orderCount > 0 ? 'Ordered: the format cannot change' : undefined}
-          >
-            {formats.map((f) => (
-              <option key={f} value={f}>
-                {FORMAT_LABELS[f]}
-              </option>
-            ))}
-          </SelectField>
-          <FormField
-            label="SKU"
-            value={draft.sku}
-            maxLength={50}
-            onChange={(e) => set('sku', e.target.value.toUpperCase())}
-            error={errors.sku}
-          />
-          <SelectField
-            label="Status"
-            value={draft.status}
-            onChange={(e) => set('status', e.target.value as BookStatus)}
-          >
-            {(Object.keys(BOOK_STATUS) as BookStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {BOOK_STATUS[s].label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+        <SelectField
+          label="Format"
+          value={draft.formatType}
+          options={formats.map((f) => ({ value: f, label: FORMAT_LABELS[f] }))}
+          onValueChange={(v) => {
+            const f = v as FormatType;
+            set('formatType', f);
+            if (isDigital(f)) set('fileFormat', FILE_FORMATS[f as 'EBOOK' | 'AUDIOBOOK'][0]);
+          }}
+          error={errors.formatType}
+          hint={variant && variant.orderCount > 0 ? 'Ordered: the format cannot change' : undefined}
+        />
+        <FormField
+          label="SKU"
+          value={draft.sku}
+          maxLength={50}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          onChangeText={(t) => set('sku', t.toUpperCase())}
+          error={errors.sku}
+        />
+        <SelectField
+          label="Status"
+          value={draft.status}
+          options={(Object.keys(BOOK_STATUS) as BookStatus[]).map((s) => ({ value: s, label: BOOK_STATUS[s].label }))}
+          onValueChange={(v) => set('status', v as BookStatus)}
+        />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField
-            label="Cover price (₫)"
-            type="number"
-            inputMode="numeric"
-            min={1000}
-            step={1000}
-            value={draft.coverPrice}
-            onChange={(e) => set('coverPrice', e.target.value)}
-            error={errors.coverPrice}
-          />
-          <FormField
-            label="Sale price (₫)"
-            type="number"
-            inputMode="numeric"
-            min={1000}
-            step={1000}
-            value={draft.salePrice}
-            onChange={(e) => set('salePrice', e.target.value)}
-            error={errors.salePrice}
-            hint={
-              sale > 0
-                ? `${formatCurrency(sale)}${discount ? ` · ${discount}% off the cover price` : ''}`
-                : 'At most the cover price'
-            }
-          />
-        </div>
+        <FormField
+          label="Cover price (₫)"
+          keyboardType="number-pad"
+          value={draft.coverPrice}
+          onChangeText={(t) => set('coverPrice', t)}
+          error={errors.coverPrice}
+        />
+        <FormField
+          label="Sale price (₫)"
+          keyboardType="number-pad"
+          value={draft.salePrice}
+          onChangeText={(t) => set('salePrice', t)}
+          error={errors.salePrice}
+          hint={
+            sale > 0
+              ? `${formatCurrency(sale)}${discount ? ` · ${discount}% off the cover price` : ''}`
+              : 'At most the cover price'
+          }
+        />
         {priceChanged && (
           <FormField
             label="Reason for the price change"
@@ -282,167 +268,154 @@ function VariantForm({
             value={draft.priceChangeReason}
             maxLength={255}
             placeholder="e.g. Autumn sale, new print run…"
-            onChange={(e) => set('priceChangeReason', e.target.value)}
+            onChangeText={(t) => set('priceChangeReason', t)}
             error={errors.priceChangeReason}
             hint="Saved in the price history with your name."
           />
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <FormField
-            label="ISBN"
+        <FormField
+          label="ISBN"
+          optional
+          value={draft.isbn}
+          maxLength={17}
+          autoCorrect={false}
+          onChangeText={(t) => set('isbn', t)}
+          error={errors.isbn}
+        />
+        <View style={{ gap: 6 }}>
+          <SelectField
+            label="Publisher"
             optional
-            value={draft.isbn}
-            maxLength={17}
-            onChange={(e) => set('isbn', e.target.value)}
-            error={errors.isbn}
+            value={draft.publisherId}
+            options={[
+              { value: '', label: '— None —' },
+              ...lookups.publishers.map((p) => ({ value: String(p.id), label: p.name })),
+            ]}
+            onValueChange={(v) => set('publisherId', v)}
           />
-          <div>
-            <SelectField
-              label="Publisher"
-              optional
-              value={draft.publisherId}
-              onChange={(e) => set('publisherId', e.target.value)}
-            >
-              <option value="">— None —</option>
-              {lookups.publishers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </SelectField>
-            <button
-              type="button"
-              onClick={() => setNewPublisher(true)}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline"
-            >
-              <Plus size={12} /> New publisher
-            </button>
-          </div>
-          <FormField
-            label="Publication year"
-            optional
-            type="number"
-            min={1000}
-            max={2100}
-            value={draft.publicationYear}
-            onChange={(e) => set('publicationYear', e.target.value)}
-            error={errors.publicationYear}
-          />
-        </div>
+          <Pressable
+            onPress={() => setNewPublisher(true)}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+          >
+            <Plus size={14} color={colors.forest} />
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.forest }}>New publisher</Text>
+          </Pressable>
+        </View>
+        <FormField
+          label="Publication year"
+          optional
+          keyboardType="number-pad"
+          maxLength={4}
+          value={draft.publicationYear}
+          onChangeText={(t) => set('publicationYear', t)}
+          error={errors.publicationYear}
+        />
 
         {!digital ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <>
             <FormField
               label="Pages"
               optional
-              type="number"
-              min={1}
+              keyboardType="number-pad"
               value={draft.pageCount}
-              onChange={(e) => set('pageCount', e.target.value)}
+              onChangeText={(t) => set('pageCount', t)}
               error={errors.pageCount}
             />
             <FormField
               label="Weight (grams)"
               optional
-              type="number"
-              min={1}
+              keyboardType="number-pad"
               value={draft.weightGrams}
-              onChange={(e) => set('weightGrams', e.target.value)}
+              onChangeText={(t) => set('weightGrams', t)}
               error={errors.weightGrams}
             />
-          </div>
+          </>
         ) : (
-          <fieldset className="space-y-4 rounded-lg border border-charcoal/10 p-4">
-            <legend className="px-1 text-sm font-semibold">File</legend>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <SelectField
-                label="File format"
-                value={draft.fileFormat}
-                onChange={(e) => set('fileFormat', e.target.value as FileFormat)}
-                error={errors.fileFormat}
-              >
-                {FILE_FORMATS[draft.formatType as 'EBOOK' | 'AUDIOBOOK'].map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </SelectField>
-              {draft.formatType === 'EBOOK' && (
-                <FormField
-                  label="Pages"
-                  optional
-                  type="number"
-                  min={1}
-                  value={draft.pageCount}
-                  onChange={(e) => set('pageCount', e.target.value)}
-                  error={errors.pageCount}
-                />
-              )}
+          <View
+            style={{ gap: 16, borderRadius: 10, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>File</Text>
+            <SelectField
+              label="File format"
+              value={draft.fileFormat}
+              options={FILE_FORMATS[draft.formatType as 'EBOOK' | 'AUDIOBOOK'].map((f) => ({ value: f, label: f }))}
+              onValueChange={(v) => set('fileFormat', v as FileFormat)}
+              error={errors.fileFormat}
+            />
+            {draft.formatType === 'EBOOK' && (
               <FormField
-                label="Royalty (%)"
+                label="Pages"
                 optional
-                type="number"
-                min={0}
-                max={100}
-                step="0.5"
-                value={draft.royaltyPercentage}
-                onChange={(e) => set('royaltyPercentage', e.target.value)}
-                error={errors.royaltyPercentage}
+                keyboardType="number-pad"
+                value={draft.pageCount}
+                onChangeText={(t) => set('pageCount', t)}
+                error={errors.pageCount}
               />
-            </div>
+            )}
+            <FormField
+              label="Royalty (%)"
+              optional
+              keyboardType="decimal-pad"
+              value={draft.royaltyPercentage}
+              onChangeText={(t) => set('royaltyPercentage', t)}
+              error={errors.royaltyPercentage}
+            />
             <FormField
               label="File storage key"
               value={draft.fileStorageKey}
               maxLength={500}
+              autoCapitalize="none"
+              autoCorrect={false}
               placeholder="ebooks/ten-sach.epub"
-              onChange={(e) => set('fileStorageKey', e.target.value)}
+              onChangeText={(t) => set('fileStorageKey', t)}
               error={errors.fileStorageKey}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                label="Sample file key"
-                optional
-                value={draft.sampleFileKey}
-                maxLength={500}
-                onChange={(e) => set('sampleFileKey', e.target.value)}
-              />
-              <FormField
-                label="File size (bytes)"
-                optional
-                type="number"
-                min={0}
-                value={draft.fileSizeBytes}
-                onChange={(e) => set('fileSizeBytes', e.target.value)}
-              />
-            </div>
-            <div className="flex flex-wrap gap-x-6">
+            <FormField
+              label="Sample file key"
+              optional
+              value={draft.sampleFileKey}
+              maxLength={500}
+              autoCapitalize="none"
+              autoCorrect={false}
+              onChangeText={(t) => set('sampleFileKey', t)}
+            />
+            <FormField
+              label="File size (bytes)"
+              optional
+              keyboardType="number-pad"
+              value={draft.fileSizeBytes}
+              onChangeText={(t) => set('fileSizeBytes', t)}
+            />
+            <View>
               <Checkbox checked={draft.drmProtected} onChange={(v) => set('drmProtected', v)}>
                 DRM protected
               </Checkbox>
               <Checkbox checked={draft.allowDownload} onChange={(v) => set('allowDownload', v)}>
                 Allow download
               </Checkbox>
-            </div>
-          </fieldset>
+            </View>
+          </View>
         )}
 
         {variant && variant.stock !== null && (
-          <p className="rounded-md bg-charcoal/5 p-3 text-xs text-charcoal/70">
+          <Text style={{ borderRadius: 6, backgroundColor: colors.charcoal10, padding: 12, fontSize: 12, color: colors.charcoal70 }}>
             Stock: {variant.stock} on hand, {variant.reserved} reserved for orders, {variant.available} available. Stock
             changes come in through goods receipts.
-          </p>
+          </Text>
         )}
 
-        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={buttonClass.secondary}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <Button variant="outline" onPress={onClose} disabled={busy}>
             Cancel
-          </button>
-          <button type="submit" disabled={busy} className={buttonClass.primary}>
+          </Button>
+          <Button onPress={() => void submit()} loading={busy}>
             {variant ? 'Save edition' : 'Add edition'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </View>
+      </View>
       <NameDialog
         open={newPublisher}
         title="New publisher"

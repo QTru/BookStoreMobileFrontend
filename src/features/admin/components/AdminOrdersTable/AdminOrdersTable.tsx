@@ -1,119 +1,73 @@
-import { Link } from 'react-router-dom';
+import { Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, formatDateTime } from '@/features/orders/orderLabels';
 import type { AdminOrderRow } from '@/types/admin.types';
-import DataTable, { type Column } from '../DataTable/DataTable';
-import type { SortItem } from '../../sorting';
-import { Badge } from '../AdminUi/AdminUi';
+import { AdminCard } from '@/features/admin/components/AdminUi/AdminUi';
+import { colors } from '@/styles/colors';
 
-const PAYMENT_TONE: Record<string, string> = {
-  PAID: 'text-forest',
-  FAILED: 'text-red-600',
-  CANCELLED: 'text-charcoal/50',
-  PENDING: 'text-amber-700',
+const PAYMENT_COLOR: Record<string, string> = {
+  PAID: colors.forest,
+  FAILED: colors.red600,
+  CANCELLED: colors.charcoal50,
+  PENDING: '#b45309',
 };
 
-/** Orders as a table (orders page, dashboard, account page). Read only. */
+/** One order as a tappable card (opens the order page). Used by the orders list, the dashboard and the account page. */
+export function AdminOrderCard({ order, hideCustomer = false }: { order: AdminOrderRow; hideCustomer?: boolean }) {
+  const status = ORDER_STATUS[order.status];
+  return (
+    <AdminCard onPress={() => router.push(`/admin/orders/${order.orderCode}` as never)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={{ flexShrink: 1, fontSize: 15, fontWeight: '700', color: colors.forest }} numberOfLines={1}>
+          {order.orderCode}
+        </Text>
+        <View style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: status.bg }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: status.fg }}>{status.label}</Text>
+        </View>
+      </View>
+      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{formatDateTime(order.createdAt)}</Text>
+      {!hideCustomer && (
+        <Text style={{ fontSize: 13, color: colors.charcoal }} numberOfLines={1}>
+          {order.customerName}
+          <Text style={{ fontSize: 12, color: colors.charcoal50 }}> · {order.customerEmail}</Text>
+        </Text>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={{ flexShrink: 1, fontSize: 12, color: colors.charcoal60 }} numberOfLines={1}>
+          {order.totalQuantity} {order.totalQuantity === 1 ? 'book' : 'books'}
+          {order.paymentMethod ? ` · ${PAYMENT_METHOD[order.paymentMethod]}` : ''}
+          {order.paymentStatus ? (
+            <Text style={{ color: PAYMENT_COLOR[order.paymentStatus] ?? colors.charcoal60 }}>
+              {' '}
+              · {PAYMENT_STATUS[order.paymentStatus]}
+            </Text>
+          ) : null}
+        </Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.charcoal }}>{formatCurrency(order.total)}</Text>
+      </View>
+    </AdminCard>
+  );
+}
+
+/** A short, non-scrolling list of order cards (dashboard "Latest orders", account page). Read only. */
 export default function AdminOrdersTable({
   orders,
-  loading = false,
-  fetching = false,
   hideCustomer = false,
-  sort,
-  onSort,
+  empty = 'No order matches these filters.',
 }: {
   orders: AdminOrderRow[] | undefined;
-  loading?: boolean;
-  fetching?: boolean;
   hideCustomer?: boolean;
-  /** Sortable headers (the orders page); other tables show a fixed order. */
-  sort?: SortItem[];
-  onSort?: (key: string) => void;
+  empty?: string;
 }) {
-  const columns: Column<AdminOrderRow>[] = [
-    {
-      key: 'code',
-      sortKey: 'code',
-      header: 'Order',
-      render: (o) => (
-        <Link to={`/admin/orders/${o.orderCode}`} className="font-semibold text-forest hover:underline">
-          {o.orderCode}
-        </Link>
-      ),
-    },
-    {
-      key: 'date',
-      sortKey: 'created',
-      header: 'Placed',
-      className: 'whitespace-nowrap',
-      render: (o) => formatDateTime(o.createdAt),
-    },
-    ...(hideCustomer
-      ? []
-      : [
-          {
-            key: 'customer',
-            sortKey: 'customer',
-            header: 'Customer',
-            render: (o: AdminOrderRow) => (
-              <Link to={`/admin/accounts/${o.customerId}`} className="group block">
-                <span className="group-hover:text-accent">{o.customerName}</span>
-                <span className="block text-xs text-charcoal/50">{o.customerEmail}</span>
-              </Link>
-            ),
-          },
-        ]),
-    {
-      key: 'items',
-      sortKey: 'items',
-      header: 'Items',
-      className: 'text-right',
-      render: (o) => <span title={`${o.itemCount} line(s)`}>{o.totalQuantity}</span>,
-    },
-    {
-      key: 'total',
-      sortKey: 'total',
-      header: 'Total',
-      className: 'whitespace-nowrap text-right font-semibold',
-      render: (o) => formatCurrency(o.total),
-    },
-    {
-      key: 'payment',
-      sortKey: 'payment',
-      header: 'Payment',
-      className: 'whitespace-nowrap',
-      render: (o) =>
-        o.paymentMethod ? (
-          <span>
-            {PAYMENT_METHOD[o.paymentMethod]}
-            {o.paymentStatus && (
-              <span className={`block text-xs ${PAYMENT_TONE[o.paymentStatus] ?? ''}`}>
-                {PAYMENT_STATUS[o.paymentStatus]}
-              </span>
-            )}
-          </span>
-        ) : (
-          <span className="text-charcoal/30">—</span>
-        ),
-    },
-    {
-      key: 'status',
-      sortKey: 'status',
-      header: 'Status',
-      render: (o) => <Badge label={ORDER_STATUS[o.status].label} className={ORDER_STATUS[o.status].badge} />,
-    },
-  ];
+  if (!orders || orders.length === 0) {
+    return <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{empty}</Text>;
+  }
   return (
-    <DataTable
-      caption="Orders"
-      columns={columns}
-      rows={orders}
-      rowKey={(o) => o.orderCode}
-      loading={loading}
-      fetching={fetching}
-      empty="No order matches these filters."
-      sort={sort}
-      onSort={onSort}
-    />
+    <View style={{ gap: 10 }}>
+      {orders.map((o) => (
+        <AdminOrderCard key={o.orderCode} order={o} hideCustomer={hideCustomer} />
+      ))}
+    </View>
   );
 }

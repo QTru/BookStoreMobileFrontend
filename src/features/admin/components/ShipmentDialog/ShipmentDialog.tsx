@@ -1,12 +1,15 @@
-import { useState, type SubmitEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Loader2, PackageCheck, Truck } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Check, PackageCheck, Truck } from 'lucide-react-native';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import FormField from '@/components/common/FormField/FormField';
 import Modal from '@/components/common/Modal/Modal';
+import Skeleton from '@/components/common/Skeleton/Skeleton';
 import { adminError, routeFieldError } from '@/features/admin/adminErrors';
 import { SHIPMENT_BADGE } from '@/features/admin/adminLabels';
-import { buttonClass } from '@/features/admin/adminStyles';
-import { Badge } from '@/features/admin/components/AdminUi/AdminUi';
+import { StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
 import {
   useChangeShipmentStatusMutation,
   useGetAdminShipmentQuery,
@@ -16,6 +19,7 @@ import {
 import { formatDateTime } from '@/features/orders/orderLabels';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
+import { colors } from '@/styles/colors';
 import type { AdminShipmentDetail } from '@/types/admin.types';
 import type { ShipmentStatus } from '@/types/order.types';
 
@@ -30,7 +34,7 @@ const STEPS: ShipmentStatus[] = ['PREPARING', 'SHIPPED', 'DELIVERED'];
 export default function ShipmentDialog({ shipmentId, onClose }: { shipmentId: number | null; onClose: () => void }) {
   const open = shipmentId !== null;
   return (
-    <Modal open={open} title={open ? `Shipment #${shipmentId}` : ''} onClose={onClose} size="max-w-2xl">
+    <Modal open={open} title={open ? `Shipment #${shipmentId}` : ''} onClose={onClose} variant="sheet">
       {open && <ShipmentBody key={shipmentId} id={shipmentId} onClose={onClose} />}
     </Modal>
   );
@@ -38,14 +42,13 @@ export default function ShipmentDialog({ shipmentId, onClose }: { shipmentId: nu
 
 function ShipmentBody({ id, onClose }: { id: number; onClose: () => void }) {
   const { data, isLoading, error } = useGetAdminShipmentQuery(id);
-  if (isLoading) return <div className="h-56 animate-pulse rounded-lg bg-charcoal/10" />;
-  if (error || !data)
-    return (
-      <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-        Could not load this shipment.
-      </p>
-    );
+  if (isLoading) return <Skeleton height={224} radius={8} />;
+  if (error || !data) return <ErrorBanner message="Could not load this shipment." />;
   return <ShipmentForm detail={data} onClose={onClose} />;
+}
+
+function Label({ children }: { children: string }) {
+  return <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal60 }}>{children}</Text>;
 }
 
 function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClose: () => void }) {
@@ -69,8 +72,7 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
   const fail = (caught: unknown) =>
     setBanner(routeFieldError(adminError(caught), FIELDS, (f, m) => setErrors((e) => ({ ...e, [f]: m }))));
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = async () => {
     setErrors({});
     setBanner(null);
     if (shipment.status === 'SHIPPED' && (!typed || !trackingCode.trim())) {
@@ -115,182 +117,227 @@ function ShipmentForm({ detail, onClose }: { detail: AdminShipmentDetail; onClos
     }
   };
 
-  return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-5">
-      {banner && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {banner}
-        </p>
-      )}
+  const openOrder = () => {
+    onClose();
+    router.push(`/admin/orders/${shipment.orderCode}`);
+  };
 
-      <ol className="flex items-center gap-2 text-xs font-semibold" aria-label="Progress">
+  return (
+    <View style={{ gap: 16 }}>
+      {banner && <ErrorBanner message={banner} />}
+
+      <View accessibilityLabel="Progress" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {STEPS.map((step, i) => {
           const reached = STEPS.indexOf(shipment.status) >= i;
           return (
-            <li key={step} className="flex flex-1 items-center gap-2">
-              <span
-                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${
-                  reached ? 'bg-forest text-paper' : 'bg-charcoal/10 text-charcoal/50'
-                }`}
+            <View key={step} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: reached ? colors.forest : colors.charcoal10,
+                }}
               >
-                {reached ? <Check size={14} /> : i + 1}
-              </span>
-              <span className={reached ? 'text-forest' : 'text-charcoal/50'}>{SHIPMENT_BADGE[step].label}</span>
-              {i < STEPS.length - 1 && <span className="h-px flex-1 bg-charcoal/15" aria-hidden="true" />}
-            </li>
+                {reached ? (
+                  <Check size={14} color={colors.paper} />
+                ) : (
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.charcoal50 }}>{i + 1}</Text>
+                )}
+              </View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 12, fontWeight: '600', color: reached ? colors.forest : colors.charcoal50 }}
+              >
+                {SHIPMENT_BADGE[step].label}
+              </Text>
+              {i < STEPS.length - 1 && <View style={{ flex: 1, height: 1, backgroundColor: colors.charcoal20 }} />}
+            </View>
           );
         })}
-      </ol>
+      </View>
 
-      <div className="grid gap-4 rounded-lg bg-charcoal/5 p-3 text-sm sm:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold text-charcoal/60">Order</p>
-          <Link to={`/admin/orders/${shipment.orderCode}`} className="font-semibold text-forest hover:underline">
-            {shipment.orderCode}
-          </Link>{' '}
-          <Badge label={SHIPMENT_BADGE[shipment.status].label} className={SHIPMENT_BADGE[shipment.status].badge} />
-          <p className="mt-2 text-xs font-semibold text-charcoal/60">Created</p>
-          <p>{formatDateTime(shipment.createdAt)}</p>
-          {shipment.shippedAt && (
-            <>
-              <p className="mt-2 text-xs font-semibold text-charcoal/60">Shipped</p>
-              <p>{formatDateTime(shipment.shippedAt)}</p>
-            </>
-          )}
-          {shipment.deliveredAt && (
-            <>
-              <p className="mt-2 text-xs font-semibold text-charcoal/60">Delivered</p>
-              <p>{formatDateTime(shipment.deliveredAt)}</p>
-            </>
-          )}
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-charcoal/60">Deliver to</p>
-          <p className="font-semibold">{detail.recipientName ?? shipment.customerName}</p>
-          {detail.recipientPhone && <p>{detail.recipientPhone}</p>}
-          <p className="text-charcoal/70">{detail.address || 'No address'}</p>
-          <p className="mt-1 break-all text-xs text-charcoal/60">{detail.customerEmail}</p>
-        </div>
-      </div>
+      <View style={{ gap: 10, borderRadius: 8, backgroundColor: colors.charcoal10, padding: 12 }}>
+        <View style={{ gap: 2 }}>
+          <Label>Order</Label>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable onPress={openOrder} accessibilityRole="link" hitSlop={8}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.forest, textDecorationLine: 'underline' }}>
+                {shipment.orderCode}
+              </Text>
+            </Pressable>
+            <StatusBadge {...SHIPMENT_BADGE[shipment.status]} />
+          </View>
+        </View>
+        <View style={{ gap: 2 }}>
+          <Label>Created</Label>
+          <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.createdAt)}</Text>
+        </View>
+        {shipment.shippedAt && (
+          <View style={{ gap: 2 }}>
+            <Label>Shipped</Label>
+            <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.shippedAt)}</Text>
+          </View>
+        )}
+        {shipment.deliveredAt && (
+          <View style={{ gap: 2 }}>
+            <Label>Delivered</Label>
+            <Text style={{ fontSize: 14, color: colors.charcoal }}>{formatDateTime(shipment.deliveredAt)}</Text>
+          </View>
+        )}
+        <View style={{ gap: 2 }}>
+          <Label>Deliver to</Label>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+            {detail.recipientName ?? shipment.customerName}
+          </Text>
+          {detail.recipientPhone ? <Text style={{ fontSize: 14, color: colors.charcoal }}>{detail.recipientPhone}</Text> : null}
+          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{detail.address || 'No address'}</Text>
+          <Text selectable style={{ fontSize: 12, color: colors.charcoal60 }}>
+            {detail.customerEmail}
+          </Text>
+        </View>
+      </View>
 
-      <section aria-label="Items in this package">
-        <h3 className="mb-2 text-sm font-semibold">
+      <View style={{ gap: 8 }}>
+        <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
           Items ({shipment.itemCount} {shipment.itemCount === 1 ? 'line' : 'lines'}, {shipment.totalQuantity}{' '}
           {shipment.totalQuantity === 1 ? 'copy' : 'copies'})
-        </h3>
-        <ul className="divide-y divide-charcoal/10 rounded-lg ring-1 ring-charcoal/10">
-          {detail.items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{item.productTitle}</span>
-                <span className="text-xs text-charcoal/60">{item.sku}</span>
-              </span>
-              <span className="shrink-0 font-semibold">× {item.quantity}</span>
-            </li>
+        </Text>
+        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+          {detail.items.map((item, i) => (
+            <View
+              key={item.id}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderTopWidth: i === 0 ? 0 : 1,
+                borderTopColor: colors.charcoal10,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+                  {item.productTitle}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{item.sku}</Text>
+              </View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>× {item.quantity}</Text>
+            </View>
           ))}
-          {detail.items.length === 0 && <li className="px-3 py-2 text-sm text-charcoal/60">No items yet.</li>}
-        </ul>
-      </section>
+          {detail.items.length === 0 && (
+            <Text style={{ padding: 12, fontSize: 14, color: colors.charcoal60 }}>No items yet.</Text>
+          )}
+        </View>
+      </View>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <FormField
-            label="Carrier"
-            value={carrier}
-            error={errors.carrier}
-            onChange={(e) => {
-              setCarrier(e.target.value);
-              setErrors((x) => ({ ...x, carrier: null }));
-            }}
-            maxLength={50}
-            disabled={locked}
-            autoComplete="off"
-            placeholder="Pick one below or type a new carrier"
-            hint={isNewCarrier ? `"${typed}" is new and will be added to the carriers.` : undefined}
-          />
-          {!locked && suggestions.length > 0 && (
-            <div role="group" aria-label="Existing carriers" className="mt-2 flex flex-wrap gap-1.5">
-              {suggestions.map((c) => (
-                <button
+      <View style={{ gap: 8 }}>
+        <FormField
+          label="Carrier"
+          value={carrier}
+          error={errors.carrier}
+          onChangeText={(v) => {
+            setCarrier(v);
+            setErrors((x) => ({ ...x, carrier: null }));
+          }}
+          maxLength={50}
+          editable={!locked}
+          autoComplete="off"
+          autoCapitalize="words"
+          placeholder="Pick one below or type a new carrier"
+          hint={isNewCarrier ? `"${typed}" is new and will be added to the carriers.` : undefined}
+        />
+        {!locked && suggestions.length > 0 && (
+          <View accessibilityLabel="Existing carriers" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {suggestions.map((c) => {
+              const active = c.toLowerCase() === typed.toLowerCase();
+              return (
+                <Pressable
                   key={c}
-                  type="button"
-                  aria-pressed={c.toLowerCase() === typed.toLowerCase()}
-                  onClick={() => {
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
                     setCarrier(c);
                     setErrors((x) => ({ ...x, carrier: null }));
                   }}
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    c.toLowerCase() === typed.toLowerCase()
-                      ? 'bg-forest text-paper'
-                      : 'bg-white text-charcoal/70 ring-1 ring-charcoal/15 hover:bg-forest/5'
-                  }`}
+                  style={{
+                    borderRadius: 999,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    backgroundColor: active ? colors.forest : colors.white,
+                    borderWidth: 1,
+                    borderColor: active ? colors.forest : colors.charcoal20,
+                  }}
                 >
-                  {c}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: active ? colors.paper : colors.charcoal70 }}>{c}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         <FormField
           label="Tracking code"
           value={trackingCode}
           error={errors.trackingCode}
-          onChange={(e) => {
-            setTrackingCode(e.target.value);
+          onChangeText={(v) => {
+            setTrackingCode(v);
             setErrors((x) => ({ ...x, trackingCode: null }));
           }}
           maxLength={60}
-          disabled={locked}
+          editable={!locked}
           autoComplete="off"
+          autoCapitalize="characters"
         />
-      </div>
+      </View>
 
       {shipment.status === 'PREPARING' && (
-        <p className="text-xs text-charcoal/60">
+        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
           Shipping takes the copies out of stock and cannot be undone. A carrier and a tracking code are required. Save
           keeps what you typed without shipping yet.
-        </p>
+        </Text>
       )}
       {shipment.status === 'SHIPPED' && (
-        <p className="text-xs text-charcoal/60">
+        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
           Marking it delivered completes the order once all its packages are delivered; a cash on delivery order is then
           marked paid.
-        </p>
+        </Text>
       )}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={buttonClass.secondary}>
-          {locked ? 'Close' : 'Cancel'}
-        </button>
-        {!locked && (
-          <button type="submit" disabled={busy} className={buttonClass.secondary}>
-            {saving && <Loader2 size={16} className="animate-spin" />}
-            Save
-          </button>
-        )}
+      <View style={{ gap: 8 }}>
         {shipment.status === 'PREPARING' && (
-          <button
-            type="button"
+          <Button
+            fullWidth
             disabled={busy || shipment.itemCount === 0}
-            onClick={() => void advance('SHIPPED')}
-            className={buttonClass.primary}
+            loading={moving}
+            onPress={() => void advance('SHIPPED')}
+            icon={<Truck size={16} color={colors.paper} />}
           >
-            {moving ? <Loader2 size={16} className="animate-spin" /> : <Truck size={16} />}
             Mark as shipped
-          </button>
+          </Button>
         )}
         {shipment.status === 'SHIPPED' && (
-          <button
-            type="button"
+          <Button
+            fullWidth
             disabled={busy}
-            onClick={() => void advance('DELIVERED')}
-            className={buttonClass.primary}
+            loading={moving}
+            onPress={() => void advance('DELIVERED')}
+            icon={<PackageCheck size={16} color={colors.paper} />}
           >
-            {moving ? <Loader2 size={16} className="animate-spin" /> : <PackageCheck size={16} />}
             Mark as delivered
-          </button>
+          </Button>
         )}
-      </div>
-    </form>
+        {!locked && (
+          <Button fullWidth variant="outline" disabled={busy} loading={saving} onPress={() => void submit()}>
+            Save
+          </Button>
+        )}
+        <Button fullWidth variant="ghost" onPress={onClose}>
+          {locked ? 'Close' : 'Cancel'}
+        </Button>
+      </View>
+    </View>
   );
 }

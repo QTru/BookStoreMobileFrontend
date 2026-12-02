@@ -1,23 +1,17 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
-import Pagination from '@/components/common/Pagination/Pagination';
+import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { PackageSearch, Plus } from 'lucide-react-native';
+import { adminError } from '@/features/admin/adminErrors';
 import { PURCHASE_TYPE, RECEIPT_STATUS } from '@/features/admin/adminLabels';
-import { buttonClass } from '@/features/admin/adminStyles';
-import { AdminPageHeader, Badge } from '@/features/admin/components/AdminUi/AdminUi';
-import DataTable, { type Column } from '@/features/admin/components/DataTable/DataTable';
-import {
-  DateRange,
-  FilterSelect,
-  ResultCount,
-  SearchInput,
-  Toolbar,
-} from '@/features/admin/components/ListControls/ListControls';
+import AdminList from '@/features/admin/components/AdminList/AdminList';
+import { AdminCard, AdminPageHeader, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
+import ListControls, { DateRange, FilterSelect, ResultCount } from '@/features/admin/components/ListControls/ListControls';
 import StatusChips from '@/features/admin/components/StatusChips/StatusChips';
 import { useListParams } from '@/features/admin/hooks/useListParams';
 import { useGetAdminReceiptsQuery, useGetReceiptLookupsQuery } from '@/features/admin/services/adminApi';
-import { formatSort, joinList, parseSort, splitList, toggleSort } from '@/features/admin/sorting';
+import { joinList, splitList } from '@/features/admin/sorting';
 import { formatDateTime } from '@/features/orders/orderLabels';
+import { colors } from '@/styles/colors';
 import { formatCurrencyExact } from '@/utils/formatCurrency';
 import type { PurchaseType, ReceiptDateField, ReceiptStatus, StockReceiptRow } from '@/types/admin.types';
 
@@ -33,13 +27,21 @@ const DEFAULTS = {
   sort: '',
 };
 const STATUSES = Object.keys(RECEIPT_STATUS) as ReceiptStatus[];
+const SORTS = [
+  { key: 'code', label: 'Receipt' },
+  { key: 'supplier', label: 'Supplier' },
+  { key: 'status', label: 'Status' },
+  { key: 'quantity', label: 'Copies' },
+  { key: 'total', label: 'Value' },
+  { key: 'created', label: 'Created' },
+  { key: 'imported', label: 'Received' },
+];
 
-/** Goods receipts (stock coming in from suppliers), newest first unless sorted by a column header. */
+/** Goods receipts (stock coming in from suppliers), newest first unless sorted. */
 export default function AdminStockReceipts() {
   const { values, page, update } = useListParams(DEFAULTS);
   const statuses = splitList(values.status) as ReceiptStatus[];
-  const sort = parseSort(values.sort);
-  const { data, isLoading, isFetching, isError } = useGetAdminReceiptsQuery({
+  const { data, isLoading, isFetching, error, refetch } = useGetAdminReceiptsQuery({
     q: values.q,
     status: statuses,
     supplierId: values.supplierId ? Number(values.supplierId) : null,
@@ -53,177 +55,117 @@ export default function AdminStockReceipts() {
   });
   const { data: lookups } = useGetReceiptLookupsQuery();
 
-  useEffect(() => {
-    document.title = 'Stock receipts · Admin';
-  }, []);
+  const filterCount = Object.entries(values).filter(
+    ([k, v]) => !['status', 'q', 'sort', 'dateBy'].includes(k) && v !== DEFAULTS[k as keyof typeof DEFAULTS],
+  ).length + (values.dateBy !== DEFAULTS.dateBy ? 1 : 0);
 
-  const filtered = Object.entries(values).some(
-    ([k, v]) => k !== 'status' && v !== DEFAULTS[k as keyof typeof DEFAULTS],
+  const renderItem = (r: StockReceiptRow) => (
+    <AdminCard onPress={() => router.push(`/admin/stock-receipts/${r.id}`)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.forest }}>{r.code}</Text>
+        <StatusBadge {...RECEIPT_STATUS[r.status]} />
+      </View>
+      <Text style={{ fontSize: 14, color: colors.charcoal }}>
+        {r.supplierName} <Text style={{ fontSize: 12, color: colors.charcoal50 }}>· {PURCHASE_TYPE[r.purchaseType]}</Text>
+      </Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
+          {r.quantity.toLocaleString()} {r.quantity === 1 ? 'copy' : 'copies'} · {r.lineCount}{' '}
+          {r.lineCount === 1 ? 'edition' : 'editions'}
+        </Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{formatCurrencyExact(r.totalCost)}</Text>
+      </View>
+      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+        Created {formatDateTime(r.createdAt)}
+        {r.importedAt ? ` · Received ${formatDateTime(r.importedAt)}${r.importedBy ? ` by ${r.importedBy}` : ''}` : ''}
+      </Text>
+    </AdminCard>
   );
 
-  const columns: Column<StockReceiptRow>[] = [
-    {
-      key: 'code',
-      header: 'Receipt',
-      sortKey: 'code',
-      render: (r) => (
-        <Link
-          to={`/admin/stock-receipts/${r.id}`}
-          className="font-semibold text-forest hover:text-accent hover:underline"
-        >
-          {r.code}
-        </Link>
-      ),
-    },
-    {
-      key: 'supplier',
-      header: 'Supplier',
-      sortKey: 'supplier',
-      className: 'min-w-44',
-      render: (r) => (
-        <>
-          <span className="block">{r.supplierName}</span>
-          <span className="text-xs text-charcoal/50">{PURCHASE_TYPE[r.purchaseType]}</span>
-        </>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      sortKey: 'status',
-      render: (r) => <Badge label={RECEIPT_STATUS[r.status].label} className={RECEIPT_STATUS[r.status].badge} />,
-    },
-    {
-      key: 'quantity',
-      header: 'Copies',
-      sortKey: 'quantity',
-      className: 'whitespace-nowrap text-right tabular-nums',
-      render: (r) => (
-        <>
-          <span className="block font-semibold">{r.quantity.toLocaleString()}</span>
-          <span className="text-xs text-charcoal/60">
-            {r.lineCount} {r.lineCount === 1 ? 'edition' : 'editions'}
-          </span>
-        </>
-      ),
-    },
-    {
-      key: 'total',
-      header: 'Value',
-      sortKey: 'total',
-      className: 'whitespace-nowrap text-right font-semibold tabular-nums',
-      render: (r) => formatCurrencyExact(r.totalCost),
-    },
-    {
-      key: 'created',
-      header: 'Created',
-      sortKey: 'created',
-      className: 'whitespace-nowrap',
-      render: (r) => formatDateTime(r.createdAt),
-    },
-    {
-      key: 'imported',
-      header: 'Received',
-      sortKey: 'imported',
-      className: 'whitespace-nowrap',
-      render: (r) =>
-        r.importedAt ? (
-          <>
-            <span className="block">{formatDateTime(r.importedAt)}</span>
-            {r.importedBy && <span className="text-xs text-charcoal/60">{r.importedBy}</span>}
-          </>
-        ) : (
-          <span className="text-charcoal/40">—</span>
-        ),
-    },
-  ];
-
   return (
-    <>
-      <AdminPageHeader
-        title="Stock receipts"
-        description="Copies received from suppliers. Confirming a receipt adds its copies to stock; only drafts can be changed."
-        actions={
-          <Link to="/admin/stock-receipts/new" className={buttonClass.primary}>
-            <Plus size={16} /> New receipt
-          </Link>
-        }
-      />
-      <StatusChips
-        label="Receipt status"
-        options={STATUSES.map((status) => ({ value: status, label: RECEIPT_STATUS[status].label }))}
-        selected={statuses}
-        onChange={(next) => update({ status: joinList(next) })}
-      />
-      <Toolbar active={filtered} onClear={() => update({ ...DEFAULTS, status: values.status })}>
-        <SearchInput
-          value={values.q}
-          onChange={(q) => update({ q })}
-          placeholder="Receipt code, supplier, book or SKU"
-          label="Search receipts"
-        />
-        <FilterSelect
-          label="Supplier"
-          value={values.supplierId}
-          onChange={(supplierId) => update({ supplierId })}
-          selectClassName="max-w-48"
-          options={[
-            { value: '', label: 'All' },
-            ...(lookups?.suppliers ?? []).map((s) => ({ value: String(s.id), label: s.name })),
-          ]}
-        />
-        <FilterSelect
-          label="Purchase"
-          value={values.type}
-          onChange={(type) => update({ type })}
-          options={[
-            { value: '', label: 'All' },
-            ...(Object.keys(PURCHASE_TYPE) as PurchaseType[]).map((t) => ({ value: t, label: PURCHASE_TYPE[t] })),
-          ]}
-        />
-        <FilterSelect
-          label="Received by"
-          value={values.staffId}
-          onChange={(staffId) => update({ staffId })}
-          selectClassName="max-w-48"
-          options={[
-            { value: '', label: 'Anyone' },
-            ...(lookups?.staff ?? []).map((s) => ({ value: String(s.id), label: s.name })),
-          ]}
-        />
-        <FilterSelect
-          label="Date"
-          value={values.dateBy}
-          onChange={(dateBy) => update({ dateBy })}
-          options={[
-            { value: 'created', label: 'Created' },
-            { value: 'imported', label: 'Received' },
-          ]}
-        />
-        <DateRange from={values.from} to={values.to} onChange={(range) => update(range)} />
-      </Toolbar>
-      {isError && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
-          The receipts could not be loaded. Check the dates and try again.
-        </p>
-      )}
-      {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="receipts" />}
-      <DataTable
-        columns={columns}
-        rows={data?.content}
-        rowKey={(r) => r.id}
-        loading={isLoading}
-        fetching={isFetching && !isLoading}
-        caption="Stock receipts"
-        empty="No receipt matches these filters."
-        sort={sort}
-        onSort={(key) => update({ sort: formatSort(toggleSort(sort, key)) })}
-      />
-      {data && (
-        <div className="mt-4">
-          <Pagination page={page} totalPages={data.totalPages} onPageChange={(p) => update({ page: p })} />
-        </div>
-      )}
-    </>
+    <AdminList
+      data={data?.content}
+      keyExtractor={(r) => r.id}
+      renderItem={renderItem}
+      loading={isLoading}
+      fetching={isFetching && !isLoading}
+      error={error ? `The receipts could not be loaded. ${adminError(error).message}` : null}
+      onRetry={() => void refetch()}
+      onRefresh={() => refetch()}
+      page={page}
+      totalPages={data?.totalPages}
+      onPageChange={(p) => update({ page: p })}
+      empty={{ title: 'No receipt matches these filters.', icon: PackageSearch }}
+      fab={{
+        label: 'New receipt',
+        onPress: () => router.push('/admin/stock-receipts/new'),
+        icon: <Plus size={18} color={colors.paper} />,
+      }}
+      header={
+        <View style={{ gap: 4 }}>
+          <AdminPageHeader description="Copies received from suppliers. Confirming a receipt adds its copies to stock; only drafts can be changed." />
+          <View style={{ height: 8 }} />
+          <StatusChips
+            label="Receipt status"
+            options={STATUSES.map((status) => ({ value: status, label: RECEIPT_STATUS[status].label }))}
+            selected={statuses}
+            onChange={(next) => update({ status: joinList(next) })}
+          />
+          <ListControls
+            search={{
+              value: values.q,
+              onChange: (q) => update({ q }),
+              placeholder: 'Receipt code, supplier, book or SKU',
+              label: 'Search receipts',
+            }}
+            sort={{ options: SORTS, value: values.sort, onChange: (sort) => update({ sort }) }}
+            filterCount={filterCount}
+            onClear={() => update({ ...DEFAULTS, status: values.status })}
+            filters={
+              <>
+                <FilterSelect
+                  label="Supplier"
+                  value={values.supplierId}
+                  onChange={(supplierId) => update({ supplierId })}
+                  options={[
+                    { value: '', label: 'All' },
+                    ...(lookups?.suppliers ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Purchase"
+                  value={values.type}
+                  onChange={(type) => update({ type })}
+                  options={[
+                    { value: '', label: 'All' },
+                    ...(Object.keys(PURCHASE_TYPE) as PurchaseType[]).map((t) => ({ value: t, label: PURCHASE_TYPE[t] })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Received by"
+                  value={values.staffId}
+                  onChange={(staffId) => update({ staffId })}
+                  options={[
+                    { value: '', label: 'Anyone' },
+                    ...(lookups?.staff ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Date"
+                  value={values.dateBy}
+                  onChange={(dateBy) => update({ dateBy })}
+                  options={[
+                    { value: 'created', label: 'Created' },
+                    { value: 'imported', label: 'Received' },
+                  ]}
+                />
+                <DateRange from={values.from} to={values.to} onChange={(range) => update(range)} />
+              </>
+            }
+          />
+          {data && <ResultCount page={page} size={data.size} total={data.totalElements} noun="receipts" />}
+        </View>
+      }
+    />
   );
 }

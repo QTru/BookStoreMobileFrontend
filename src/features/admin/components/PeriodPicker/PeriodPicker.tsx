@@ -1,106 +1,74 @@
-import { useId } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { PERIOD_KINDS, type PeriodKind } from '@/features/admin/dashboard/period';
 import type { usePeriod } from '@/features/admin/dashboard/usePeriod';
+import DateField from '@/features/admin/components/DateField/DateField';
+import { colors } from '@/styles/colors';
 
 type Period = ReturnType<typeof usePeriod>;
 
-const dateInput =
-  'rounded-md border border-charcoal/20 bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent';
+const arrow = (disabled: boolean) =>
+  ({ padding: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10, backgroundColor: colors.white, opacity: disabled ? 0.3 : 1 }) as const;
 
 /**
  * Chooses what the dashboard shows: a day, week, month, quarter or year (with ‹ › to move to the previous or
- * next one) or a custom range of days.
+ * next one) or a custom range of days. Pass the object returned by `usePeriod()`.
  */
 export default function PeriodPicker({ period }: { period: Period }) {
-  const fromId = useId();
-  const toId = useId();
   const { kind, label, range, error, todayIso, canNext } = period;
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div role="radiogroup" aria-label="Period" className="flex rounded-lg bg-white p-1 ring-1 ring-charcoal/10">
-        {PERIOD_KINDS.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            role="radio"
-            aria-checked={kind === k.kind}
-            onClick={() => period.setKind(k.kind as PeriodKind)}
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
-              kind === k.kind ? 'bg-forest text-paper' : 'text-charcoal/70 hover:bg-forest/5'
-            }`}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
+    <View style={{ gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 4, padding: 4 }} accessibilityLabel="Period">
+        {PERIOD_KINDS.map((k) => {
+          const active = kind === k.kind;
+          return (
+            <Pressable
+              key={k.kind}
+              onPress={() => period.setKind(k.kind as PeriodKind)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              style={{ borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: active ? colors.forest : colors.white, borderWidth: 1, borderColor: active ? colors.forest : colors.charcoal10 }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: active ? colors.paper : colors.charcoal70 }}>{k.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {kind === 'custom' ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <label htmlFor={fromId} className="text-sm font-semibold text-charcoal/60">
-            From
-          </label>
-          <input
-            id={fromId}
-            type="date"
-            value={range.from}
-            max={range.to < todayIso ? range.to : todayIso}
-            onChange={(e) => e.target.value && period.setCustom({ from: e.target.value })}
-            className={dateInput}
-          />
-          <label htmlFor={toId} className="text-sm font-semibold text-charcoal/60">
-            to
-          </label>
-          <input
-            id={toId}
-            type="date"
-            value={range.to}
-            min={range.from}
-            max={todayIso}
-            onChange={(e) => e.target.value && period.setCustom({ to: e.target.value })}
-            className={dateInput}
-          />
-        </div>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <DateField label="From" value={range.from} max={range.to < todayIso ? range.to : todayIso} onChange={(v) => v && period.setCustom({ from: v })} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <DateField label="To" value={range.to} min={range.from} max={todayIso} onChange={(v) => v && period.setCustom({ to: v })} />
+          </View>
+        </View>
       ) : (
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => period.step(-1)}
-            aria-label={`Previous ${kind}`}
-            className="rounded-md p-1.5 text-charcoal/70 ring-1 ring-charcoal/10 hover:bg-forest/5"
-          >
-            <ChevronLeft size={18} aria-hidden="true" />
-          </button>
-          <span aria-live="polite" className="min-w-44 px-2 text-center text-sm font-semibold">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable onPress={() => period.step(-1)} accessibilityRole="button" accessibilityLabel={`Previous ${kind}`} style={arrow(false)}>
+            <ChevronLeft size={18} color={colors.charcoal70} />
+          </Pressable>
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '600', color: colors.charcoal }}>
             {label}
-          </span>
-          <button
-            type="button"
-            onClick={() => period.step(1)}
-            disabled={!canNext}
-            aria-label={`Next ${kind}`}
-            className="rounded-md p-1.5 text-charcoal/70 ring-1 ring-charcoal/10 hover:bg-forest/5 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-          {canNext && (
-            <button
-              type="button"
-              onClick={period.goToday}
-              className="ml-1 rounded-md px-2 py-1.5 text-sm font-semibold text-forest hover:underline"
-            >
-              Current {kind}
-            </button>
-          )}
-        </div>
+          </Text>
+          <Pressable onPress={() => period.step(1)} disabled={!canNext} accessibilityRole="button" accessibilityLabel={`Next ${kind}`} style={arrow(!canNext)}>
+            <ChevronRight size={18} color={colors.charcoal70} />
+          </Pressable>
+        </View>
+      )}
+      {kind !== 'custom' && canNext && (
+        <Pressable onPress={period.goToday} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.forest }}>Current {kind}</Text>
+        </Pressable>
       )}
 
       {error && (
-        <p role="alert" className="text-sm font-semibold text-red-600">
+        <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: '600', color: colors.red600 }}>
           {error}
-        </p>
+        </Text>
       )}
-    </div>
+    </View>
   );
 }

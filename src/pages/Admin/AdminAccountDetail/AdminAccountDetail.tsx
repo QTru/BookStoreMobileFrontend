@@ -1,11 +1,15 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock, MapPin, Unlock } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ChevronRight, Lock, MapPin, Unlock } from 'lucide-react-native';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import FormField from '@/components/common/FormField/FormField';
+import Skeleton from '@/components/common/Skeleton/Skeleton';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { formatCurrency } from '@/utils/formatCurrency';
-import { formatDate, formatDateTime } from '@/features/orders/orderLabels';
+import { ORDER_STATUS, PAYMENT_STATUS, formatDate, formatDateTime } from '@/features/orders/orderLabels';
 import { formatArea } from '@/features/account/addressValidation';
 import {
   useDeleteAccountMutation,
@@ -15,54 +19,62 @@ import {
 import { ACCOUNT_STATUS, ROLE } from '@/features/admin/adminLabels';
 import { adminError, routeFieldError } from '@/features/admin/adminErrors';
 import { hasErrors, validateAccount, type AccountField } from '@/features/admin/adminValidation';
-import AdminOrdersTable from '@/features/admin/components/AdminOrdersTable/AdminOrdersTable';
-import { AdminPageHeader, Badge, DeleteButton, Panel } from '@/features/admin/components/AdminUi/AdminUi';
-import { buttonClass } from '@/features/admin/adminStyles';
+import { AdminScreen, DeleteButton, Panel, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
+import Badge from '@/components/common/Badge/Badge';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
+import { colors } from '@/styles/colors';
+import { serifFont } from '@/styles/fonts';
 import type { AccountUpdateInput, AdminAccountDetail as Detail } from '@/types/admin.types';
 
 const FIELDS: readonly AccountField[] = ['fullName', 'email', 'phone', 'status'];
 
-const back = (
-  <Link to="/admin/accounts" className="mb-2 inline-flex items-center gap-1 text-sm text-charcoal/60 hover:text-accent">
-    <ArrowLeft size={16} /> Accounts
-  </Link>
-);
+const muted = { fontSize: 13, color: colors.charcoal60 } as const;
 
 /** One account: edit details and status, addresses, order summary, delete (only if it never ordered). */
 export default function AdminAccountDetail() {
-  const id = Number(useParams().id);
-  const { data, isLoading, error } = useGetAdminAccountQuery(id);
-
-  useEffect(() => {
-    document.title = `${data?.account.fullName ?? 'Account'} · Admin`;
-  }, [data?.account.fullName]);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = Number(params.id);
+  const { data, isLoading, error, refetch, isFetching } = useGetAdminAccountQuery(id);
 
   if (isLoading) {
     return (
-      <>
-        {back}
-        <div className="mt-2 h-8 w-64 animate-pulse rounded bg-charcoal/10" />
-        <div className="mt-5 h-80 animate-pulse rounded-lg bg-charcoal/10" />
-      </>
+      <AdminScreen scroll={false}>
+        <Skeleton height={32} width={220} />
+        <Skeleton height={300} radius={12} style={{ marginTop: 16 }} />
+      </AdminScreen>
     );
   }
   if (error || !data) {
+    const missing = !!error && 'status' in error && error.status === 404;
     return (
-      <>
-        {back}
-        <p className="mt-4 rounded-lg bg-white p-8 text-center ring-1 ring-charcoal/10">
-          {error && 'status' in error && error.status === 404 ? 'This account does not exist.' : 'Could not load it.'}
-        </p>
-      </>
+      <AdminScreen>
+        <ErrorBanner
+          message={missing ? 'This account does not exist.' : 'Could not load it.'}
+          onRetry={missing ? undefined : () => void refetch()}
+        />
+      </AdminScreen>
     );
   }
-  return <AccountPage key={`${data.account.id}-${data.account.email}-${data.account.status}`} detail={data} />;
+  return (
+    <AccountPage
+      key={`${data.account.id}-${data.account.email}-${data.account.status}`}
+      detail={data}
+      refreshing={isFetching}
+      onRefresh={() => void refetch()}
+    />
+  );
 }
 
-function AccountPage({ detail }: { detail: Detail }) {
+function AccountPage({
+  detail,
+  refreshing,
+  onRefresh,
+}: {
+  detail: Detail;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   const { account, self } = detail;
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [update, { isLoading: saving }] = useUpdateAccountMutation();
   const [remove] = useDeleteAccountMutation();
@@ -92,8 +104,7 @@ function AccountPage({ detail }: { detail: Detail }) {
     }
   };
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = async () => {
     const next = validateAccount(form);
     setErrors(next);
     setBanner(null);
@@ -131,19 +142,14 @@ function AccountPage({ detail }: { detail: Detail }) {
   const askDelete = () =>
     confirm.ask({
       title: 'Delete account?',
-      message: (
-        <>
-          <strong>{account.email}</strong> will be deleted with its addresses, wishlist and saved cart. This cannot be
-          undone.
-        </>
-      ),
+      message: `${account.email} will be deleted with its addresses, wishlist and saved cart. This cannot be undone.`,
       confirmLabel: 'Delete account',
       danger: true,
       run: async () => {
         try {
           await remove(account.id).unwrap();
           dispatch(showToast({ message: `Account ${account.email} was deleted.` }));
-          navigate('/admin/accounts', { replace: true });
+          router.replace('/admin/accounts');
         } catch (caught) {
           dispatch(showToast({ tone: 'warning', message: adminError(caught).message }));
           throw caught;
@@ -151,157 +157,202 @@ function AccountPage({ detail }: { detail: Detail }) {
       },
     });
 
+  const allOrders = () => router.push(`/admin/orders?q=${encodeURIComponent(account.email)}`);
+
   return (
-    <>
-      <AdminPageHeader
-        back={back}
-        title={
-          <span className="flex flex-wrap items-center gap-2">
-            {account.fullName}
-            <Badge label={ROLE[account.role].label} className={ROLE[account.role].badge} />
-            <Badge label={ACCOUNT_STATUS[account.status].label} className={ACCOUNT_STATUS[account.status].badge} />
-            {self && <Badge label="You" className="bg-accent/15 text-accent" />}
-          </span>
-        }
-        description={
-          <>
-            Registered {formatDateTime(account.createdAt)} · last login{' '}
-            {account.lastLoginAt ? formatDateTime(account.lastLoginAt) : 'never'}
-          </>
-        }
-      />
+    <AdminScreen onRefresh={onRefresh} refreshing={refreshing}>
+      <View style={{ gap: 6 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: serifFont, fontSize: 24, fontWeight: '700', color: colors.charcoal }}>
+          {account.fullName}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <StatusBadge {...ROLE[account.role]} />
+          <StatusBadge {...ACCOUNT_STATUS[account.status]} />
+          {self && <Badge tone="accent">You</Badge>}
+        </View>
+        <Text style={muted}>
+          Registered {formatDateTime(account.createdAt)} · last login{' '}
+          {account.lastLoginAt ? formatDateTime(account.lastLoginAt) : 'never'}
+        </Text>
+      </View>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0 space-y-5">
-          <Panel title="Details">
-            <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-              {banner && (
-                <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-                  {banner}
-                </p>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  label="Full name"
-                  value={form.fullName}
-                  maxLength={150}
-                  onChange={(e) => set('fullName', e.target.value)}
-                  error={errors.fullName}
-                />
-                <FormField
-                  label="Phone"
-                  optional
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => set('phone', e.target.value)}
-                  error={errors.phone}
-                />
-              </div>
-              <FormField
-                label="Email"
-                type="email"
-                value={form.email}
-                maxLength={255}
-                onChange={(e) => set('email', e.target.value)}
-                error={errors.email}
-                hint="The customer logs in with this email."
-              />
-              <p className="text-xs text-charcoal/50">
-                The password is never shown. Customers change it themselves from their account page.
-              </p>
-              <div className="flex justify-end">
-                <button type="submit" disabled={saving} className={buttonClass.primary}>
-                  Save details
-                </button>
-              </div>
-            </form>
-          </Panel>
+      <Panel title="Details">
+        {banner && (
+          <Text
+            accessibilityRole="alert"
+            style={{ borderRadius: 8, backgroundColor: colors.red50, padding: 12, fontSize: 14, color: colors.red700 }}
+          >
+            {banner}
+          </Text>
+        )}
+        <FormField
+          label="Full name"
+          value={form.fullName}
+          maxLength={150}
+          autoComplete="name"
+          onChangeText={(v) => set('fullName', v)}
+          error={errors.fullName}
+        />
+        <FormField
+          label="Email"
+          value={form.email}
+          maxLength={255}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          onChangeText={(v) => set('email', v)}
+          error={errors.email}
+          hint="The customer logs in with this email."
+        />
+        <FormField
+          label="Phone"
+          optional
+          value={form.phone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          onChangeText={(v) => set('phone', v)}
+          error={errors.phone}
+        />
+        <Text style={{ fontSize: 12, color: colors.charcoal50 }}>
+          The password is never shown. Customers change it themselves from their account page.
+        </Text>
+        <Button onPress={() => void submit()} loading={saving} fullWidth>
+          Save details
+        </Button>
+      </Panel>
 
-          <Panel title={`Recent orders (${account.orderCount} in total)`}>
-            {detail.recentOrders.length === 0 ? (
-              <p className="text-sm text-charcoal/60">No order yet.</p>
-            ) : (
-              <>
-                <AdminOrdersTable orders={detail.recentOrders} hideCustomer />
-                {account.orderCount > detail.recentOrders.length && (
-                  <Link
-                    to={`/admin/orders?q=${encodeURIComponent(account.email)}`}
-                    className="mt-3 inline-block text-sm font-semibold text-forest hover:underline"
-                  >
-                    See all {account.orderCount} orders
-                  </Link>
-                )}
-              </>
+      <Panel title="Summary">
+        <SummaryRow label="Orders" value={String(account.orderCount)} bold />
+        <SummaryRow label="Total spent" value={formatCurrency(detail.totalSpent)} bold />
+        <SummaryRow label="Customer since" value={formatDate(account.createdAt)} />
+      </Panel>
+
+      <Panel title="Access">
+        {self ? (
+          <Text style={muted}>This is your own account: you cannot disable or delete it.</Text>
+        ) : (
+          <View style={{ gap: 16 }}>
+            <View style={{ gap: 6 }}>
+              <Button
+                variant="outline"
+                onPress={toggleStatus}
+                icon={
+                  account.status === 'ACTIVE' ? (
+                    <Lock size={16} color={colors.charcoal} />
+                  ) : (
+                    <Unlock size={16} color={colors.charcoal} />
+                  )
+                }
+              >
+                {account.status === 'ACTIVE' ? 'Disable account' : 'Enable account'}
+              </Button>
+              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                A disabled account cannot log in. Its orders and history are kept.
+              </Text>
+            </View>
+            <DeleteButton
+              deletable={account.deletable}
+              reasons={account.blockedReasons}
+              label="Delete account"
+              onDelete={askDelete}
+            />
+          </View>
+        )}
+      </Panel>
+
+      <Panel title={`Recent orders (${account.orderCount} in total)`}>
+        {detail.recentOrders.length === 0 ? (
+          <Text style={muted}>No order yet.</Text>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {detail.recentOrders.map((o) => {
+              const status = ORDER_STATUS[o.status];
+              return (
+                <Pressable
+                  key={o.orderCode}
+                  onPress={() => router.push(`/admin/orders/${o.orderCode}`)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: colors.charcoal10,
+                    padding: 12,
+                    backgroundColor: pressed ? colors.forest05 : colors.white,
+                  })}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{o.orderCode}</Text>
+                    <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                      {formatDateTime(o.createdAt)} · {o.totalQuantity} {o.totalQuantity === 1 ? 'item' : 'items'}
+                      {o.paymentStatus ? ` · ${PAYMENT_STATUS[o.paymentStatus]}` : ''}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                      <Text
+                        style={{
+                          borderRadius: 999,
+                          backgroundColor: status.bg,
+                          color: status.fg,
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          fontSize: 11,
+                          fontWeight: '600',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {status.label}
+                      </Text>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.charcoal }}>{formatCurrency(o.total)}</Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={18} color={colors.charcoal50} />
+                </Pressable>
+              );
+            })}
+            {account.orderCount > detail.recentOrders.length && (
+              <Pressable onPress={allOrders} accessibilityRole="link" hitSlop={6}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.forest }}>
+                  See all {account.orderCount} orders
+                </Text>
+              </Pressable>
             )}
-          </Panel>
+          </View>
+        )}
+      </Panel>
 
-          <Panel title={`Addresses (${detail.addresses.length})`}>
-            {detail.addresses.length === 0 ? (
-              <p className="text-sm text-charcoal/60">No saved address.</p>
-            ) : (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {detail.addresses.map((a) => (
-                  <li key={a.id} className="rounded-md border border-charcoal/10 p-3 text-sm">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <MapPin size={14} className="text-forest" /> {a.recipientName}
-                      {a.isDefault && <Badge label="Default" className="bg-forest/10 text-forest" />}
-                    </p>
-                    <p className="text-charcoal/60">{a.phone}</p>
-                    <p className="mt-1 text-charcoal/70">
-                      {a.addressLine}, {formatArea(a)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-
-        <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
-          <Panel title="Summary">
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-charcoal/60">Orders</dt>
-                <dd className="font-semibold">{account.orderCount}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-charcoal/60">Total spent</dt>
-                <dd className="font-semibold">{formatCurrency(detail.totalSpent)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-charcoal/60">Customer since</dt>
-                <dd>{formatDate(account.createdAt)}</dd>
-              </div>
-            </dl>
-          </Panel>
-          <Panel title="Access">
-            {self ? (
-              <p className="text-sm text-charcoal/60">This is your own account: you cannot disable or delete it.</p>
-            ) : (
-              <div className="space-y-4">
-                <div>
-                  <button type="button" onClick={toggleStatus} className={buttonClass.secondary}>
-                    {account.status === 'ACTIVE' ? <Lock size={16} /> : <Unlock size={16} />}
-                    {account.status === 'ACTIVE' ? 'Disable account' : 'Enable account'}
-                  </button>
-                  <p className="mt-1.5 text-xs text-charcoal/60">
-                    A disabled account cannot log in. Its orders and history are kept.
-                  </p>
-                </div>
-                <div className="border-t border-charcoal/10 pt-4">
-                  <DeleteButton
-                    deletable={account.deletable}
-                    reasons={account.blockedReasons}
-                    label="Delete account"
-                    onDelete={askDelete}
-                  />
-                </div>
-              </div>
-            )}
-          </Panel>
-        </aside>
-      </div>
+      <Panel title={`Addresses (${detail.addresses.length})`}>
+        {detail.addresses.length === 0 ? (
+          <Text style={muted}>No saved address.</Text>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {detail.addresses.map((a) => (
+              <View key={a.id} style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10, padding: 12, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <MapPin size={14} color={colors.forest} />
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{a.recipientName}</Text>
+                  {a.isDefault && <Badge tone="forest">Default</Badge>}
+                </View>
+                <Text style={muted}>{a.phone}</Text>
+                <Text style={{ fontSize: 13, color: colors.charcoal70 }}>
+                  {a.addressLine}, {formatArea(a)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </Panel>
       {confirm.dialog}
-    </>
+    </AdminScreen>
+  );
+}
+
+function SummaryRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+      <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: bold ? '700' : '400', color: colors.charcoal }}>{value}</Text>
+    </View>
   );
 }

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { Plus, Search } from 'lucide-react-native';
 import BookCover from '@/components/common/BookCover/BookCover';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import Modal from '@/components/common/Modal/Modal';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
 import { adminError } from '@/features/admin/adminErrors';
-import { buttonClass } from '@/features/admin/adminStyles';
 import { MAX_LINES } from '@/features/admin/receiptMath';
 import { useGetReceiptVariantsQuery } from '@/features/admin/services/adminApi';
+import { colors } from '@/styles/colors';
 import { formatCurrencyExact } from '@/utils/formatCurrency';
 import type { ReceiptVariant } from '@/types/admin.types';
 
@@ -29,8 +32,8 @@ export default function ReceiptVariantPicker({
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   useEffect(() => {
-    const timer = window.setTimeout(() => setQ(text.trim()), 300);
-    return () => window.clearTimeout(timer);
+    const timer = setTimeout(() => setQ(text.trim()), 300);
+    return () => clearTimeout(timer);
   }, [text]);
 
   const {
@@ -41,93 +44,109 @@ export default function ReceiptVariantPicker({
   } = useGetReceiptVariantsQuery({ q, supplierId }, { skip: !open });
   const searching = text.trim() !== q || (isFetching && !variants);
   const full = selected.size >= MAX_LINES;
+  const [focused, setFocused] = useState(false);
 
   return (
-    <Modal open={open} onClose={onClose} title="Add editions" size="max-w-2xl">
-      <label className="relative mb-4 block">
-        <span className="sr-only">Search physical editions</span>
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-charcoal/40" />
-        <input
-          type="search"
+    <Modal open={open} onClose={onClose} title="Add editions" variant="sheet">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderRadius: 8,
+          borderWidth: focused ? 2 : 1,
+          borderColor: focused ? colors.accent : colors.charcoal20,
+          backgroundColor: colors.white,
+          paddingHorizontal: 12,
+        }}
+      >
+        <Search size={16} color={colors.charcoal50} />
+        <TextInput
+          accessibilityLabel="Search physical editions"
           value={text}
           maxLength={200}
-          onChange={(event) => setText(event.target.value)}
+          onChangeText={setText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder="Title, SKU or ISBN"
-          className="w-full rounded-md border border-charcoal/20 bg-white py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+          placeholderTextColor={colors.charcoal50}
+          returnKeyType="search"
+          autoCorrect={false}
+          style={{ flex: 1, paddingVertical: 10, fontSize: 15, color: colors.charcoal }}
         />
-      </label>
+      </View>
 
       {searching ? (
-        <p role="status" className="mb-2 flex items-center gap-2 text-xs text-charcoal/60">
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Searching editions…
-        </p>
+        <View accessibilityRole="progressbar" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ActivityIndicator size="small" color={colors.forest} />
+          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>Searching editions…</Text>
+        </View>
       ) : error ? (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {adminError(error).message}{' '}
-          <button type="button" onClick={() => void refetch()} className="font-semibold underline">
-            Try again
-          </button>
-        </p>
+        <ErrorBanner message={adminError(error).message} onRetry={() => void refetch()} />
       ) : (
-        <ul
-          className="max-h-96 divide-y divide-charcoal/10 overflow-y-auto rounded-md border border-charcoal/10"
-          aria-label="Physical editions"
-        >
-          {variants?.map((variant) => {
+        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+          {variants?.map((variant, i) => {
             const added = selected.has(variant.id);
             return (
-              <li key={variant.id} className="flex items-start gap-3 px-3 py-3 hover:bg-forest/[0.03] sm:items-center">
-                <BookCover
-                  src={variant.coverImageUrl}
-                  title={variant.title}
-                  iconSize={17}
-                  className="w-10 shrink-0 rounded"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold">{variant.title}</p>
-                  <p className="break-words text-xs text-charcoal/60">
-                    {variant.sku} · {FORMAT_LABELS[variant.format]}
-                  </p>
-                  <p className="mt-1 text-xs text-charcoal/60">
-                    In stock {variant.stock.toLocaleString()} · available{' '}
-                    {(variant.stock - variant.reserved).toLocaleString()} · cover{' '}
-                    {formatCurrencyExact(variant.coverPrice)}
-                  </p>
-                  {variant.lastUnitCost !== null && (
-                    <p className="mt-0.5 text-xs text-forest">
-                      Last cost from this supplier: {formatCurrencyExact(variant.lastUnitCost)} (discount{' '}
-                      {variant.lastDiscount ?? 0}%)
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
+              <View
+                key={variant.id}
+                style={{
+                  gap: 8,
+                  padding: 12,
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: colors.charcoal10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <BookCover src={variant.coverImageUrl} title={variant.title} iconSize={17} style={{ width: 40, borderRadius: 4 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{variant.title}</Text>
+                    <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                      {variant.sku} · {FORMAT_LABELS[variant.format]}
+                    </Text>
+                    <Text style={{ marginTop: 4, fontSize: 12, color: colors.charcoal60 }}>
+                      In stock {variant.stock.toLocaleString()} · available {(variant.stock - variant.reserved).toLocaleString()} ·
+                      cover {formatCurrencyExact(variant.coverPrice)}
+                    </Text>
+                    {variant.lastUnitCost !== null && (
+                      <Text style={{ marginTop: 2, fontSize: 12, color: colors.forest }}>
+                        Last cost from this supplier: {formatCurrencyExact(variant.lastUnitCost)} (discount{' '}
+                        {variant.lastDiscount ?? 0}%)
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={full && !added}
-                  onClick={() => onAdd(variant)}
-                  aria-label={`${added ? 'Add one more copy of' : 'Add'} ${variant.title}, ${variant.sku}`}
-                  className={`${buttonClass.secondary} shrink-0 !gap-1 !px-2.5 !py-1.5`}
+                  onPress={() => onAdd(variant)}
+                  icon={<Plus size={14} color={colors.charcoal} />}
+                  style={{ alignSelf: 'flex-end' }}
                 >
-                  <Plus size={14} aria-hidden="true" /> {added ? 'Add 1' : 'Add'}
-                </button>
-              </li>
+                  {added ? 'Add 1 more' : 'Add'}
+                </Button>
+              </View>
             );
           })}
           {variants?.length === 0 && (
-            <li className="py-10 text-center text-sm text-charcoal/60">No physical edition matches your search.</li>
+            <Text style={{ paddingVertical: 32, textAlign: 'center', fontSize: 14, color: colors.charcoal60 }}>
+              No physical edition matches your search.
+            </Text>
           )}
-        </ul>
+        </View>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-charcoal/10 pt-4">
-        <p className="text-xs text-charcoal/60">
+      {(full || variants?.length === 20) && (
+        <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
           {full
             ? `Limit of ${MAX_LINES} editions reached. You can still add copies of the ones selected.`
-            : variants?.length === 20 && 'Showing the first 20: refine your search to see more.'}
-        </p>
-        <button type="button" onClick={onClose} className={buttonClass.primary}>
-          Done
-        </button>
-      </div>
+            : 'Showing the first 20: refine your search to see more.'}
+        </Text>
+      )}
+      <Button fullWidth onPress={onClose}>
+        Done
+      </Button>
     </Modal>
   );
 }

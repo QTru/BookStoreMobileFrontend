@@ -58,3 +58,13 @@ export const copiesOf = (lines: EditLine[]) => lines.reduce((sum, line) => sum +
 /** Receipt value, summed in hundredths so cents never drift. */
 export const totalOf = (lines: EditLine[]) =>
   lines.reduce((sum, line) => sum + Math.round((unitCostOf(line) || 0) * 100) * (Number(line.quantity) || 0), 0) / 100;
+
+/** An idempotency key (random UUID v4). Hermes may lack `crypto.randomUUID`, so fall back to Math.random. */
+export function newRequestKey(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = Math.floor(Math.random() * 16);
+    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}

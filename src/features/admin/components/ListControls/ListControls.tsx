@@ -1,5 +1,14 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import Modal from '@/components/common/Modal/Modal';
+import Button from '@/components/common/Button/Button';
+import Checkbox from '@/components/common/Checkbox/Checkbox';
+import SelectField from '@/components/common/SelectField/SelectField';
+import { FieldShell, inputStyle } from '@/components/common/FormField/FormField';
+import DateField from '@/features/admin/components/DateField/DateField';
+import { formatSort, parseSort } from '@/features/admin/sorting';
+import { colors } from '@/styles/colors';
 
 export interface MultiOption {
   value: string;
@@ -9,8 +18,8 @@ export interface MultiOption {
 }
 
 /**
- * Filter where several values can be picked at once ("any of"): a button showing what is picked and
- * a checkbox list. Nothing picked = all.
+ * Filter where several values can be picked at once ("any of"): a field showing what is picked that opens a
+ * bottom sheet with a checkbox list. Nothing picked = all.
  */
 export function MultiSelect({
   label,
@@ -27,99 +36,51 @@ export function MultiSelect({
   hint?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const listId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   const tree = options.some((o) => o.depth);
   const picked = options.filter((o) => values.includes(o.value));
-  const summary = picked.length === 0 ? 'All' : picked.length === 1 ? picked[0].label : `${picked.length} selected`;
-  const toggle = (value: string) =>
-    onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
+  const summary = picked.length === 0 ? 'All' : picked.length === 1 ? picked[0]!.label : `${picked.length} selected`;
+  const toggle = (value: string) => onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
 
   return (
-    <div ref={ref} className="relative flex items-center gap-1.5">
-      <span className="whitespace-nowrap text-xs font-semibold text-charcoal/60" id={`${listId}-label`}>
-        {label}
-      </span>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-labelledby={`${listId}-label ${listId}-value`}
-        className={`flex max-w-48 items-center gap-1 rounded-md border bg-white px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent ${
-          picked.length ? 'border-forest/60 font-semibold text-forest' : 'border-charcoal/20'
-        }`}
+    <FieldShell label={label}>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${summary}`}
+        style={[inputStyle(null), { flexDirection: 'row', alignItems: 'center', gap: 8 }, picked.length ? { borderColor: colors.forest40 } : null]}
       >
-        <span id={`${listId}-value`} className="truncate">
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: picked.length ? colors.forest : colors.charcoal, fontWeight: picked.length ? '600' : '400' }}>
           {summary}
-        </span>
-        <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          id={listId}
-          role="group"
-          aria-labelledby={`${listId}-label`}
-          className="absolute left-0 top-full z-30 mt-1 w-64 rounded-lg bg-white py-1 text-sm shadow-xl ring-1 ring-charcoal/10"
-        >
-          <div className="flex items-center justify-between border-b border-charcoal/10 px-3 py-1.5 text-xs">
-            <span className="text-charcoal/50">{values.length ? `${values.length} selected` : 'Any'}</span>
-            {values.length > 0 && (
-              <button type="button" onClick={() => onChange([])} className="font-semibold text-forest hover:underline">
-                Clear
-              </button>
-            )}
-          </div>
-          {hint && <p className="px-3 pt-1.5 text-[11px] text-charcoal/50">{hint}</p>}
-          <ul className="max-h-72 overflow-y-auto py-1">
-            {options.map((o) => {
-              const checked = values.includes(o.value);
-              return (
-                <li key={o.value}>
-                  <label
-                    className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-forest/5 focus-within:bg-forest/10"
-                    style={{ paddingLeft: `${0.75 + (o.depth ?? 0) * 1.25}rem` }}
-                  >
-                    <input type="checkbox" checked={checked} onChange={() => toggle(o.value)} className="sr-only" />
-                    <span
-                      aria-hidden="true"
-                      className={`flex size-4 shrink-0 items-center justify-center rounded border ${
-                        checked ? 'border-forest bg-forest text-paper' : 'border-charcoal/30'
-                      }`}
-                    >
-                      {checked && <Check size={12} strokeWidth={3} />}
-                    </span>
-                    <span className={tree && !o.depth ? 'font-semibold' : ''}>{o.label}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </div>
+        </Text>
+        <ChevronDown size={16} color={colors.charcoal50} />
+      </Pressable>
+      <Modal open={open} title={label} description={hint} onClose={() => setOpen(false)} variant="sheet">
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{values.length ? `${values.length} selected` : 'Any'}</Text>
+          {values.length > 0 && (
+            <Pressable onPress={() => onChange([])} accessibilityRole="button" hitSlop={8}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest }}>Clear</Text>
+            </Pressable>
+          )}
+        </View>
+        <View style={{ gap: 2 }}>
+          {options.map((o) => (
+            <View key={o.value} style={{ paddingLeft: (o.depth ?? 0) * 20, paddingVertical: 6 }}>
+              <Checkbox checked={values.includes(o.value)} onChange={() => toggle(o.value)}>
+                <Text style={{ fontSize: 15, color: colors.charcoal, fontWeight: tree && !o.depth ? '700' : '400' }}>{o.label}</Text>
+              </Checkbox>
+            </View>
+          ))}
+        </View>
+        <Button fullWidth onPress={() => setOpen(false)}>
+          Done
+        </Button>
+      </Modal>
+    </FieldShell>
   );
 }
 
-/** Search box that reports its value 300 ms after typing stops (and at once on Enter or clear). */
+/** Search box that reports its value 300 ms after typing stops (and at once on submit or clear). */
 export function SearchInput({
   value,
   onChange,
@@ -129,11 +90,12 @@ export function SearchInput({
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** Accessibility label. */
   label: string;
 }) {
   const [text, setText] = useState(value);
   const [prev, setPrev] = useState(value);
-  // The URL changed from outside (Back, a link): show it.
+  // The params changed from outside (Back, a link): show them.
   if (value !== prev) {
     setPrev(value);
     setText(value);
@@ -141,85 +103,57 @@ export function SearchInput({
 
   useEffect(() => {
     if (text === value) return;
-    const timer = window.setTimeout(() => onChange(text.trim()), 300);
-    return () => window.clearTimeout(timer);
+    const timer = setTimeout(() => onChange(text.trim()), 300);
+    return () => clearTimeout(timer);
   }, [text, value, onChange]);
 
   return (
-    <div className="relative w-full sm:w-72">
-      <label className="sr-only" htmlFor="admin-search">
-        {label}
-      </label>
-      <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-charcoal/40" />
-      <input
-        id="admin-search"
-        type="search"
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+      <Search size={16} color={colors.charcoal50} style={{ position: 'absolute', left: 12, zIndex: 1 }} />
+      <TextInput
         value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') onChange(text.trim());
-        }}
+        onChangeText={setText}
+        onSubmitEditing={() => onChange(text.trim())}
         placeholder={placeholder}
-        className="w-full rounded-md border border-charcoal/20 bg-white py-2 pl-9 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden"
+        placeholderTextColor={colors.charcoal50}
+        accessibilityLabel={label}
+        returnKeyType="search"
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={[inputStyle(null), { paddingLeft: 34, paddingRight: 34, paddingVertical: 9 }]}
       />
-      {text && (
-        <button
-          type="button"
-          onClick={() => {
+      {text !== '' && (
+        <Pressable
+          onPress={() => {
             setText('');
             onChange('');
           }}
-          aria-label="Clear search"
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-charcoal/40 hover:text-charcoal"
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          hitSlop={8}
+          style={{ position: 'absolute', right: 10 }}
         >
-          <X size={14} />
-        </button>
+          <X size={16} color={colors.charcoal50} />
+        </Pressable>
       )}
-    </div>
+    </View>
   );
 }
 
-/** Compact labelled select for list filters. */
+/** Labelled select for list filters (opens a bottom sheet). Include an "All" option with value ''. */
 export function FilterSelect<V extends string>({
   label,
   value,
   onChange,
   options,
-  selectClassName = '',
 }: {
   label: string;
   value: V;
   onChange: (value: V) => void;
   options: { value: V; label: string }[];
-  /** Extra classes for the select itself, e.g. "max-w-48" when the options are long names. */
-  selectClassName?: string;
 }) {
-  const id = useId();
-  return (
-    <div className="flex items-center gap-1.5">
-      <label htmlFor={id} className="whitespace-nowrap text-xs font-semibold text-charcoal/60">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value as V)}
-        className={`rounded-md border bg-white px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent ${
-          value ? 'border-forest/60 font-semibold text-forest' : 'border-charcoal/20'
-        } ${selectClassName}`}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+  return <SelectField label={label} value={value} options={options} onValueChange={(v) => onChange(v as V)} />;
 }
-
-const dateInputClass =
-  'rounded-md border border-charcoal/20 bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent';
 
 /** From / to dates (yyyy-MM-dd, both inclusive) of a list; each limits the other so the range cannot invert. */
 export function DateRange({
@@ -231,51 +165,169 @@ export function DateRange({
   to: string;
   onChange: (range: { from: string; to: string }) => void;
 }) {
-  const fromId = useId();
-  const toId = useId();
   return (
-    <div role="group" aria-label="Date range" className="flex items-center gap-1.5">
-      <label htmlFor={fromId} className="text-xs font-semibold text-charcoal/60">
-        From
-      </label>
-      <input
-        id={fromId}
-        type="date"
-        value={from}
-        max={to || undefined}
-        onChange={(event) => onChange({ from: event.target.value, to })}
-        className={dateInputClass}
-      />
-      <label htmlFor={toId} className="text-xs font-semibold text-charcoal/60">
-        to
-      </label>
-      <input
-        id={toId}
-        type="date"
-        value={to}
-        min={from || undefined}
-        onChange={(event) => onChange({ from, to: event.target.value })}
-        className={dateInputClass}
-      />
-    </div>
+    <View style={{ gap: 12 }}>
+      <DateField label="From" value={from} max={to || undefined} clearable onChange={(v) => onChange({ from: v, to })} />
+      <DateField label="To" value={to} min={from || undefined} clearable onChange={(v) => onChange({ from, to: v })} />
+    </View>
   );
 }
 
-/** Search and filters above a list; "Clear filters" when any is set. */
-export function Toolbar({ children, active, onClear }: { children: ReactNode; active: boolean; onClear: () => void }) {
+export interface SortOption {
+  /** The key as the server names it (e.g. "title", "stock"). */
+  key: string;
+  label: string;
+}
+
+/**
+ * Sort picker: a button showing the current sort that opens a sheet. Tapping a key sorts ascending, again
+ * descending, again clears it. One sort key at a time on mobile; the value is the same "key:dir" string the server
+ * takes (see sorting.ts), so `value`/`onChange` plug straight into useListParams' `sort`.
+ */
+export function SortControl({
+  options,
+  value,
+  onChange,
+}: {
+  options: SortOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = parseSort(value)[0];
+  const currentLabel = current ? options.find((o) => o.key === current.key)?.label : undefined;
+  const Icon = !current ? ArrowUpDown : current.dir === 'asc' ? ArrowUp : ArrowDown;
+
+  const pick = (key: string) => {
+    if (!current || current.key !== key) onChange(formatSort([{ key, dir: 'asc' }]));
+    else if (current.dir === 'asc') onChange(formatSort([{ key, dir: 'desc' }]));
+    else onChange('');
+  };
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-white p-3 ring-1 ring-charcoal/10">
-      {children}
-      {active && (
-        <button
-          type="button"
-          onClick={onClear}
-          className="ml-auto text-sm font-semibold text-charcoal/60 underline hover:text-accent"
-        >
-          Clear filters
-        </button>
+    <>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={currentLabel ? `Sort: ${currentLabel} ${current!.dir === 'asc' ? 'ascending' : 'descending'}` : 'Sort'}
+        style={[chip(!!current)]}
+      >
+        <Icon size={16} color={current ? colors.forest : colors.charcoal70} />
+        <Text style={{ fontSize: 14, fontWeight: '600', color: current ? colors.forest : colors.charcoal70 }}>Sort</Text>
+      </Pressable>
+      <Modal open={open} title="Sort by" description="Tap again to reverse, once more to clear." onClose={() => setOpen(false)} variant="sheet">
+        <View>
+          {options.map((o) => {
+            const active = current?.key === o.key;
+            const RowIcon = !active ? null : current!.dir === 'asc' ? ArrowUp : ArrowDown;
+            return (
+              <Pressable
+                key={o.key}
+                onPress={() => pick(o.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.charcoal10 }}
+              >
+                <Text style={{ flex: 1, fontSize: 15, fontWeight: active ? '700' : '400', color: active ? colors.forest : colors.charcoal }}>{o.label}</Text>
+                {RowIcon && <RowIcon size={16} color={colors.forest} />}
+              </Pressable>
+            );
+          })}
+        </View>
+        <Button fullWidth onPress={() => setOpen(false)}>
+          Done
+        </Button>
+      </Modal>
+    </>
+  );
+}
+
+const chip = (active: boolean) =>
+  ({
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: active ? colors.forest40 : colors.charcoal20,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  }) as const;
+
+/**
+ * Search, sort and filters above a list, sized for a phone: one row with the search box, a Sort button and a
+ * Filters button (with the number of active filters); the filters themselves open in a bottom sheet.
+ *
+ * ```tsx
+ * <ListControls
+ *   search={{ value: values.q, onChange: (q) => update({ q }), placeholder: 'Search books' }}
+ *   sort={{ options: [{ key: 'title', label: 'Title' }], value: values.sort, onChange: (sort) => update({ sort }) }}
+ *   filterCount={(values.status ? 1 : 0) + ...}
+ *   onClear={() => update({ q: '', status: '', ... })}
+ *   filters={<FilterSelect ... />}
+ * />
+ * ```
+ */
+export default function ListControls({
+  search,
+  sort,
+  filters,
+  filterCount = 0,
+  onClear,
+}: {
+  search?: { value: string; onChange: (value: string) => void; placeholder: string; label?: string };
+  sort?: { options: SortOption[]; value: string; onChange: (value: string) => void };
+  /** Filter controls (FilterSelect, MultiSelect, DateRange, ...), shown in the Filters sheet. Omit for none. */
+  filters?: ReactNode;
+  /** How many filters are set (not counting the search text); shown on the Filters button. */
+  filterCount?: number;
+  /** "Clear filters": resets search and filters (not shown when nothing is active). */
+  onClear?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const active = filterCount > 0 || !!search?.value;
+
+  return (
+    <View style={{ gap: 8, marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {search && <SearchInput value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} />}
+        {sort && <SortControl {...sort} />}
+        {filters && (
+          <Pressable
+            onPress={() => setOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={filterCount ? `Filters, ${filterCount} active` : 'Filters'}
+            style={chip(filterCount > 0)}
+          >
+            <SlidersHorizontal size={16} color={filterCount ? colors.forest : colors.charcoal70} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: filterCount ? colors.forest : colors.charcoal70 }}>
+              {filterCount ? `Filters (${filterCount})` : 'Filters'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {active && onClear && (
+        <Pressable onPress={onClear} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.charcoal60, textDecorationLine: 'underline' }}>Clear filters</Text>
+        </Pressable>
       )}
-    </div>
+      {filters && (
+        <Modal open={open} title="Filters" onClose={() => setOpen(false)} variant="sheet">
+          <View style={{ gap: 14 }}>{filters}</View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {onClear && (
+              <Button variant="outline" style={{ flex: 1 }} onPress={onClear}>
+                Clear
+              </Button>
+            )}
+            <Button style={{ flex: 1 }} onPress={() => setOpen(false)}>
+              Show results
+            </Button>
+          </View>
+        </Modal>
+      )}
+    </View>
   );
 }
 
@@ -285,8 +337,8 @@ export function ResultCount({ page, size, total, noun }: { page: number; size: n
   const from = (page - 1) * size + 1;
   const to = Math.min(page * size, total);
   return (
-    <p className="mb-2 text-xs text-charcoal/60" aria-live="polite">
+    <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.charcoal60 }}>
       Showing {from}–{to} of {total} {noun}
-    </p>
+    </Text>
   );
 }

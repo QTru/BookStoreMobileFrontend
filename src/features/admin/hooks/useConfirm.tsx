@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Text, View } from 'react-native';
 import Modal from '@/components/common/Modal/Modal';
-import { buttonClass } from '../adminStyles';
+import Button from '@/components/common/Button/Button';
+import { colors } from '@/styles/colors';
 
 export interface ConfirmRequest {
   title: string;
@@ -12,7 +13,7 @@ export interface ConfirmRequest {
   run: () => Promise<unknown>;
 }
 
-/** "Are you sure?" dialog: open it with `ask(request)`, render `dialog` once. */
+/** "Are you sure?" dialog: open it with `ask(request)`, render `dialog` once in the screen. */
 export function useConfirm() {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,24 +33,22 @@ export function useConfirm() {
     }
   };
   const dialog = (
-    <Modal open={request !== null} title={request?.title ?? ''} onClose={close} size="max-w-sm">
+    <Modal open={request !== null} title={request?.title ?? ''} onClose={close}>
       {request && (
         <>
-          <div className="text-sm text-charcoal/70">{request.message}</div>
-          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={close} className={buttonClass.secondary}>
+          {typeof request.message === 'string' ? (
+            <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{request.message}</Text>
+          ) : (
+            request.message
+          )}
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+            <Button variant="outline" onPress={close} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => void confirm()}
-              disabled={busy}
-              className={request.danger ? buttonClass.danger : buttonClass.primary}
-            >
-              {busy && <Loader2 size={16} className="animate-spin" />}
+            </Button>
+            <Button variant={request.danger ? 'danger' : 'primary'} onPress={() => void confirm()} loading={busy}>
               {request.confirmLabel}
-            </button>
-          </div>
+            </Button>
+          </View>
         </>
       )}
     </Modal>

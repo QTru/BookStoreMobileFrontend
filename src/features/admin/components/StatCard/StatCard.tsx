@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react-native';
+import { colors } from '@/styles/colors';
 
 /** Change against the previous period: null when there is nothing to compare with. */
 function change(current: number, previous: number): number | null {
@@ -7,57 +9,61 @@ function change(current: number, previous: number): number | null {
   return ((current - previous) / previous) * 100;
 }
 
-function Delta({ current, previous, hint }: { current: number; previous: number; hint: string }) {
+function Delta({ current, previous }: { current: number; previous: number }) {
   const pct = change(current, previous);
-  if (pct === null) {
-    return (
-      <p className="mt-1 text-xs text-charcoal/50" title={hint}>
-        New · none before
-      </p>
-    );
-  }
-  // one decimal for small changes, whole numbers (with thousands separators) for big ones
+  if (pct === null) return <Text style={{ marginTop: 4, fontSize: 12, color: colors.charcoal50 }}>New · none before</Text>;
+  // one decimal for small changes, whole numbers for big ones
   const rounded = Math.abs(pct) >= 100 ? Math.round(pct) : Math.round(pct * 10) / 10;
   const Icon = rounded > 0 ? ArrowUpRight : rounded < 0 ? ArrowDownRight : Minus;
-  const tone = rounded > 0 ? 'text-forest' : rounded < 0 ? 'text-red-600' : 'text-charcoal/50';
+  const tone = rounded > 0 ? colors.forest : rounded < 0 ? colors.red600 : colors.charcoal50;
   return (
-    <p className={`mt-1 flex items-center gap-0.5 text-xs font-semibold ${tone}`} title={hint}>
-      <Icon size={14} aria-hidden="true" />
-      {Math.abs(rounded).toLocaleString('en')}%<span className="ml-1 font-normal text-charcoal/50">vs before</span>
-    </p>
+    <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <Icon size={14} color={tone} />
+      <Text style={{ fontSize: 12, fontWeight: '600', color: tone }}>
+        {Math.abs(rounded).toLocaleString('en')}%<Text style={{ fontWeight: '400', color: colors.charcoal50 }}> vs before</Text>
+      </Text>
+    </View>
   );
 }
 
-/** A figure with its label, optionally compared with the previous period, optionally a link. */
+/**
+ * A figure with its label, optionally compared with the previous period, optionally a link (route path, e.g.
+ * '/admin/orders'). It fills its parent (flex: 1): put two in a row View with `gap` for a 2-column grid.
+ */
 export default function StatCard({
   icon: Icon,
   label,
   value,
   to,
-  tone = 'text-forest',
+  color = colors.forest,
   compare,
 }: {
   icon: LucideIcon;
   label: string;
   value: string | number;
+  /** Route to open when tapped. */
   to?: string;
-  tone?: string;
+  /** Icon colour (default forest). */
+  color?: string;
+  /** `hint` is kept for parity with the web (its tooltip); not shown on mobile. */
   compare?: { current: number; previous: number; hint: string };
 }) {
   const body = (
     <>
-      <Icon size={20} className={tone} aria-hidden="true" />
-      <p className="mt-2 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
-      <p className="text-xs text-charcoal/60">{label}</p>
-      {compare && <Delta {...compare} />}
+      <Icon size={20} color={color} />
+      <Text style={{ marginTop: 8, fontSize: 22, fontWeight: '700', color: colors.charcoal }} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{label}</Text>
+      {compare && <Delta current={compare.current} previous={compare.previous} />}
     </>
   );
-  const box = 'rounded-lg bg-white p-4 ring-1 ring-charcoal/10';
+  const box = { flex: 1, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, padding: 14 } as const;
   return to ? (
-    <Link to={to} className={`${box} transition-shadow hover:shadow-md`}>
+    <Pressable onPress={() => router.push(to as never)} accessibilityRole="link" accessibilityLabel={`${label}: ${value}`} style={box}>
       {body}
-    </Link>
+    </Pressable>
   ) : (
-    <div className={box}>{body}</div>
+    <View style={box}>{body}</View>
   );
 }

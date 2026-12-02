@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Inbox, Loader2, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router, usePreventRemove } from 'expo-router';
+import { Check, Inbox, Plus } from 'lucide-react-native';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import SelectField from '@/components/common/SelectField/SelectField';
 import TextAreaField from '@/components/common/TextAreaField/TextAreaField';
 import { adminError } from '@/features/admin/adminErrors';
 import { PURCHASE_TYPE } from '@/features/admin/adminLabels';
-import { buttonClass } from '@/features/admin/adminStyles';
-import { AdminPageHeader, Panel } from '@/features/admin/components/AdminUi/AdminUi';
+import { AdminPageHeader, AdminScreen, Panel } from '@/features/admin/components/AdminUi/AdminUi';
 import SupplierDialog from '@/features/admin/components/SupplierForm/SupplierForm';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
 import { isMoney, MAX_COPIES, MAX_LINES, MAX_MONEY } from '@/features/admin/receiptMath';
 import { useCreateReceiptMutation, useUpdateReceiptMutation } from '@/features/admin/services/adminApi';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
+import { colors } from '@/styles/colors';
 import { formatCurrencyExact } from '@/utils/formatCurrency';
 import type { PurchaseType, ReceiptSaveInput, ReceiptVariant, StockReceiptDetail, Supplier } from '@/types/admin.types';
-import { copiesOf, lineFromItem, lineFromVariant, totalOf, type EditLine } from './receiptLines';
+import { copiesOf, lineFromItem, lineFromVariant, newRequestKey, totalOf, type EditLine } from './receiptLines';
 import ReceiptLinesTable from './ReceiptLinesTable';
 import ReceiptVariantPicker from './ReceiptVariantPicker';
 
@@ -37,15 +40,14 @@ export default function ReceiptForm({
   /** Loads the latest version of the draft (after another session changed it). */
   reload: () => Promise<void>;
 }) {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const confirm = useConfirm();
   const [createReceipt, creating] = useCreateReceiptMutation();
   const [updateReceipt, updating] = useUpdateReceiptMutation();
   const busy = creating.isLoading || updating.isLoading;
   const sending = useRef(false);
-  // One key per form: sending the same receipt twice (double click, retry after a lost reply) creates it once.
-  const [requestKey] = useState(() => crypto.randomUUID());
+  // One key per form: sending the same receipt twice (double tap, retry after a lost reply) creates it once.
+  const [requestKey] = useState(() => newRequestKey());
 
   const [supplierId, setSupplierId] = useState(initial ? String(initial.supplier.id) : '');
   const [purchaseType, setPurchaseType] = useState<PurchaseType>(initial?.purchaseType ?? 'OUTRIGHT');
@@ -64,15 +66,20 @@ export default function ReceiptForm({
   const supplier = choices.find((s) => String(s.id) === supplierId);
   const copies = copiesOf(lines);
   const total = totalOf(lines);
-  const back = initial ? `${LIST}/${initial.id}` : LIST;
 
-  // Leaving the page (close tab, reload) with unsaved changes asks first.
-  useEffect(() => {
-    if (!dirty || busy) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, busy]);
+  // Leaving the screen (header back, Android back, swipe) with unsaved changes asks first.
+  const disablePrevention = usePreventRemove(dirty && !busy, ({ repeat }) =>
+    confirm.ask({
+      title: 'Discard unsaved changes?',
+      message: 'What you changed since the last save will be lost.',
+      confirmLabel: 'Discard changes',
+      danger: true,
+      run: async () => {
+        setDirty(false);
+        repeat();
+      },
+    }),
+  );
 
   const edited = () => {
     setDirty(true);
@@ -149,6 +156,7 @@ export default function ReceiptForm({
     try {
       const saved = await (initial ? updateReceipt({ ...input, id: initial.id }) : createReceipt(input)).unwrap();
       setDirty(false);
+      disablePrevention();
       dispatch(
         showToast({
           message:
@@ -159,7 +167,7 @@ export default function ReceiptForm({
                 : 'Draft saved. The stock is unchanged.',
         }),
       );
-      navigate(`${LIST}/${saved.id}`, { replace: true });
+      router.replace(`${LIST}/${saved.id}`);
     } catch (caught) {
       const failure = adminError(caught);
       setBanner(failure.message);
@@ -175,15 +183,15 @@ export default function ReceiptForm({
       title: 'Confirm stock receipt?',
       confirmLabel: 'Confirm and receive',
       message: (
-        <>
+        <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
           Receive{' '}
-          <strong>
+          <Text style={{ fontWeight: '700' }}>
             {copies.toLocaleString()} {copies === 1 ? 'copy' : 'copies'} in {lines.length}{' '}
             {lines.length === 1 ? 'edition' : 'editions'}
-          </strong>{' '}
-          from {supplier?.name}, worth <strong>{formatCurrencyExact(total)}</strong>. The stock goes up at once, and the
-          receipt can no longer be edited or cancelled.
-        </>
+          </Text>{' '}
+          from {supplier?.name}, worth <Text style={{ fontWeight: '700' }}>{formatCurrencyExact(total)}</Text>. The stock
+          goes up at once, and the receipt can no longer be edited or cancelled.
+        </Text>
       ),
       run: () => save(true),
     });
@@ -196,204 +204,158 @@ export default function ReceiptForm({
       confirmLabel: 'Reload',
       run: async () => {
         try {
+          setDirty(false);
           await reload();
         } catch (caught) {
+          setDirty(true);
           setBanner(adminError(caught).message);
         }
       },
     });
 
-  const leave = (event: MouseEvent) => {
-    if (!dirty) return;
-    event.preventDefault();
-    confirm.ask({
-      title: 'Discard unsaved changes?',
-      message: 'What you changed since the last save will be lost.',
-      confirmLabel: 'Discard changes',
-      danger: true,
-      run: async () => {
-        setDirty(false);
-        navigate(back);
-      },
-    });
-  };
-
   return (
-    <>
-      <AdminPageHeader
-        title={initial ? 'Edit stock receipt' : 'New stock receipt'}
-        description={initial?.code}
-        back={
-          <Link
-            to={back}
-            onClick={leave}
-            className="mb-2 inline-flex items-center gap-1 text-sm text-charcoal/60 hover:text-accent"
-          >
-            <ArrowLeft size={16} /> {initial ? 'Receipt' : 'Stock receipts'}
-          </Link>
-        }
-      />
+    <AdminScreen>
+      <AdminPageHeader title={initial ? 'Edit stock receipt' : 'New stock receipt'} description={initial?.code} />
       {banner && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {banner}
+        <View style={{ gap: 6 }}>
+          <ErrorBanner message={banner} />
           {conflict && initial && (
-            <button type="button" onClick={askToReload} className="ml-3 font-semibold underline">
-              Reload receipt
-            </button>
+            <Pressable onPress={askToReload} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.red700, textDecorationLine: 'underline' }}>
+                Reload receipt
+              </Text>
+            </Pressable>
           )}
-        </p>
+        </View>
       )}
 
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save(false);
-        }}
-        className="space-y-5"
-      >
-        <Panel title="Delivery">
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="min-w-0 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-                <SelectField
-                  label="Supplier"
-                  value={supplierId}
-                  error={errors.supplierId}
-                  disabled={busy}
-                  onChange={(event) => {
-                    setSupplierId(event.target.value);
-                    edited();
-                  }}
-                >
-                  <option value="">Choose a supplier</option>
-                  {choices
-                    .filter((s) => s.status === 'ACTIVE' || String(s.id) === supplierId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id} disabled={s.status !== 'ACTIVE'}>
-                        {s.name}
-                        {s.status !== 'ACTIVE' ? ' (inactive)' : ''}
-                      </option>
-                    ))}
-                </SelectField>
-                <SelectField
-                  label="Purchase type"
-                  value={purchaseType}
-                  disabled={busy}
-                  onChange={(event) => {
-                    setPurchaseType(event.target.value as PurchaseType);
-                    edited();
-                  }}
-                >
-                  {Object.entries(PURCHASE_TYPE).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setNewSupplier(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline disabled:opacity-50"
-              >
-                <Plus size={14} aria-hidden="true" /> New supplier
-              </button>
-              {supplier && (supplier.address || supplier.phone || supplier.taxCode) && (
-                <p className="break-words text-xs text-charcoal/60">
-                  {[supplier.address, supplier.phone, supplier.taxCode && `Tax code ${supplier.taxCode}`]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              )}
-              {lines.length > 0 && (
-                <p className="text-xs text-charcoal/60">After changing the supplier, check the prices below.</p>
-              )}
-            </div>
-            <TextAreaField
-              label="Note"
-              optional
-              rows={3}
-              maxLength={500}
-              value={note}
-              disabled={busy}
-              onChange={(event) => {
-                setNote(event.target.value);
-                edited();
-              }}
-              hint={note ? `${note.length}/500` : undefined}
-            />
-          </div>
-        </Panel>
-
-        <Panel
-          title="Editions"
-          actions={
-            <button
-              type="button"
-              disabled={busy || !supplierId}
-              onClick={() => setPicker(true)}
-              className={buttonClass.secondary}
-            >
-              <Plus size={16} /> Add editions
-            </button>
-          }
+      <Panel title="Delivery">
+        <SelectField
+          label="Supplier"
+          value={supplierId}
+          error={errors.supplierId}
+          disabled={busy}
+          placeholder="Choose a supplier"
+          options={choices
+            .filter((s) => s.status === 'ACTIVE' || String(s.id) === supplierId)
+            .map((s) => ({ value: String(s.id), label: s.name + (s.status !== 'ACTIVE' ? ' (inactive)' : '') }))}
+          onValueChange={(value) => {
+            setSupplierId(value);
+            edited();
+          }}
+        />
+        <Pressable
+          disabled={busy}
+          onPress={() => setNewSupplier(true)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', opacity: busy ? 0.5 : 1 }}
         >
-          {errors.items && (
-            <p role="alert" className="mb-3 text-sm text-red-600">
-              {errors.items}
-            </p>
-          )}
-          {lines.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-charcoal/20 px-4 py-8 text-center text-sm text-charcoal/60">
-              <Inbox size={28} className="text-forest/40" aria-hidden="true" />
-              {supplierId ? 'No editions added yet.' : 'Choose a supplier to add editions.'}
-            </div>
-          ) : (
-            <>
-              <ReceiptLinesTable
-                lines={lines}
-                errors={errors}
-                busy={busy}
-                onChange={changeLine}
-                onRemove={removeLine}
-              />
-              <p className="mt-3 text-xs text-charcoal/60">
-                Prices are in VND. The unit cost is the cover price less the discount; type over it to set another.
-              </p>
-            </>
-          )}
-        </Panel>
+          <Plus size={14} color={colors.forest} />
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest }}>New supplier</Text>
+        </Pressable>
+        {supplier && (supplier.address || supplier.phone || supplier.taxCode) && (
+          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+            {[supplier.address, supplier.phone, supplier.taxCode && `Tax code ${supplier.taxCode}`].filter(Boolean).join(' · ')}
+          </Text>
+        )}
+        {lines.length > 0 && (
+          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>After changing the supplier, check the prices below.</Text>
+        )}
+        <SelectField
+          label="Purchase type"
+          value={purchaseType}
+          disabled={busy}
+          options={Object.entries(PURCHASE_TYPE).map(([value, label]) => ({ value, label }))}
+          onValueChange={(value) => {
+            setPurchaseType(value as PurchaseType);
+            edited();
+          }}
+        />
+        <TextAreaField
+          label="Note"
+          optional
+          rows={3}
+          maxLength={500}
+          value={note}
+          editable={!busy}
+          onChangeText={(text) => {
+            setNote(text);
+            edited();
+          }}
+          hint={note ? `${note.length}/500` : undefined}
+        />
+      </Panel>
 
-        <Panel>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-charcoal/60">
-                {lines.length} {lines.length === 1 ? 'edition' : 'editions'} · {copies.toLocaleString()}{' '}
-                {copies === 1 ? 'copy' : 'copies'}
-              </p>
-              <p className="mt-1 text-sm font-semibold">
-                Receipt value{' '}
-                <span className="ml-1 text-lg font-bold tabular-nums text-forest">{formatCurrencyExact(total)}</span>
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={busy || lines.length === 0} className={buttonClass.secondary}>
-                Save draft
-              </button>
-              <button
-                type="button"
-                disabled={busy || lines.length === 0}
-                onClick={askToConfirm}
-                className={buttonClass.primary}
-              >
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Confirm receipt
-              </button>
-            </div>
-          </div>
-        </Panel>
-      </form>
+      <Panel
+        title="Editions"
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || !supplierId}
+            onPress={() => setPicker(true)}
+            icon={<Plus size={14} color={colors.charcoal} />}
+          >
+            Add editions
+          </Button>
+        }
+      >
+        {errors.items && (
+          <Text accessibilityRole="alert" style={{ fontSize: 14, color: colors.red600 }}>
+            {errors.items}
+          </Text>
+        )}
+        {lines.length === 0 ? (
+          <View
+            style={{
+              alignItems: 'center',
+              gap: 8,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderStyle: 'dashed',
+              borderColor: colors.charcoal20,
+              paddingHorizontal: 16,
+              paddingVertical: 28,
+            }}
+          >
+            <Inbox size={28} color={colors.forest40} />
+            <Text style={{ fontSize: 14, color: colors.charcoal60 }}>
+              {supplierId ? 'No editions added yet.' : 'Choose a supplier to add editions.'}
+            </Text>
+          </View>
+        ) : (
+          <>
+            <ReceiptLinesTable lines={lines} errors={errors} busy={busy} onChange={changeLine} onRemove={removeLine} />
+            <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+              Prices are in VND. The unit cost is the cover price less the discount; type over it to set another.
+            </Text>
+          </>
+        )}
+      </Panel>
+
+      <Panel>
+        <Text style={{ fontSize: 14, color: colors.charcoal60 }}>
+          {lines.length} {lines.length === 1 ? 'edition' : 'editions'} · {copies.toLocaleString()}{' '}
+          {copies === 1 ? 'copy' : 'copies'}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Receipt value</Text>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.forest }}>{formatCurrencyExact(total)}</Text>
+        </View>
+        <Button
+          fullWidth
+          disabled={busy || lines.length === 0}
+          loading={busy}
+          onPress={askToConfirm}
+          icon={<Check size={16} color={colors.paper} />}
+        >
+          Confirm receipt
+        </Button>
+        <Button fullWidth variant="outline" disabled={busy || lines.length === 0} onPress={() => void save(false)}>
+          Save draft
+        </Button>
+      </Panel>
 
       <SupplierDialog
         open={newSupplier}
@@ -413,6 +375,6 @@ export default function ReceiptForm({
         onAdd={addVariant}
       />
       {confirm.dialog}
-    </>
+    </AdminScreen>
   );
 }

@@ -1,9 +1,11 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { CornerDownRight, Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { CornerDownRight, Pencil, Plus, Tags } from 'lucide-react-native';
 import Modal from '@/components/common/Modal/Modal';
 import FormField from '@/components/common/FormField/FormField';
 import SelectField from '@/components/common/SelectField/SelectField';
+import Button from '@/components/common/Button/Button';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import {
@@ -17,38 +19,41 @@ import { useListParams } from '@/features/admin/hooks/useListParams';
 import { USAGE_OPTIONS } from '@/features/admin/adminLabels';
 import { adminError, routeFieldError } from '@/features/admin/adminErrors';
 import { slugify } from '@/features/admin/adminValidation';
-import { formatSort, parseSort, sortRows, toggleSort } from '@/features/admin/sorting';
-import DataTable, { type Column } from '@/features/admin/components/DataTable/DataTable';
-import { FilterSelect, SearchInput, Toolbar } from '@/features/admin/components/ListControls/ListControls';
-import { AdminPageHeader, DeleteButton } from '@/features/admin/components/AdminUi/AdminUi';
-import { buttonClass } from '@/features/admin/adminStyles';
+import { parseSort, sortRows } from '@/features/admin/sorting';
+import AdminList from '@/features/admin/components/AdminList/AdminList';
+import ListControls, { FilterSelect } from '@/features/admin/components/ListControls/ListControls';
+import { AdminCard, AdminPageHeader, DeleteButton } from '@/features/admin/components/AdminUi/AdminUi';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
+import { toQueryError, type QueryError } from '@/services/axiosBaseQuery';
+import { colors } from '@/styles/colors';
 import type { AdminCategory, CategoryInput, Usage } from '@/types/admin.types';
 
 const FIELDS = ['name', 'slug', 'parentId'] as const;
 type Field = (typeof FIELDS)[number];
 
+const SORT_OPTIONS = [
+  { key: 'name', label: 'Name' },
+  { key: 'slug', label: 'Slug' },
+  { key: 'books', label: 'Books' },
+  { key: 'children', label: 'Sub-categories' },
+];
+
 /** Categories as a two-level tree: top-level ones, their sub-categories indented below. */
 export default function AdminCategories() {
   const dispatch = useAppDispatch();
   const { values, update } = useListParams({ q: '', usage: '', sort: '' });
-  const { data, isLoading, isFetching } = useGetAdminCategoriesQuery({ q: values.q, usage: values.usage as Usage });
+  const { data, isLoading, isFetching, error, refetch } = useGetAdminCategoriesQuery({
+    q: values.q,
+    usage: values.usage as Usage,
+  });
   const [deleteCategory] = useDeleteCategoryMutation();
   const confirm = useConfirm();
   const [editing, setEditing] = useState<AdminCategory | 'new' | null>(null);
 
-  useEffect(() => {
-    document.title = 'Categories · Admin';
-  }, []);
-
   const askDelete = (c: AdminCategory) =>
     confirm.ask({
       title: 'Delete category?',
-      message: (
-        <>
-          <strong>{c.name}</strong> will be deleted. This cannot be undone.
-        </>
-      ),
+      message: `${c.name} will be deleted. This cannot be undone.`,
       confirmLabel: 'Delete',
       danger: true,
       run: async () => {
@@ -62,7 +67,7 @@ export default function AdminCategories() {
       },
     });
 
-  // Sorted by a column: a flat list (each sub-category names its parent); otherwise the tree.
+  // Sorted by a key: a flat list (each sub-category names its parent); otherwise the tree.
   const sort = parseSort(values.sort);
   const rows = data
     ? sortRows(data, sort, (c, key) =>
@@ -71,117 +76,98 @@ export default function AdminCategories() {
     : undefined;
   const flat = sort.length > 0 || !!values.q;
 
-  const columns: Column<AdminCategory>[] = [
-    {
-      key: 'name',
-      sortKey: 'name',
-      header: 'Name',
-      render: (c) => (
-        <span
-          className={`flex items-center gap-1.5 ${c.parentId && !flat ? 'pl-5' : !c.parentId ? 'font-semibold' : ''}`}
+  const renderItem = (c: AdminCategory) => {
+    const sub = !!c.parentId && !flat;
+    return (
+      <AdminCard style={sub ? { marginLeft: 20 } : undefined}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {sub && <CornerDownRight size={14} color={colors.charcoal50} />}
+            <Text style={{ flexShrink: 1, fontSize: 15, fontWeight: c.parentId ? '400' : '700', color: colors.charcoal }}>
+              {c.name}
+            </Text>
+            {c.parentId && flat && <Text style={{ fontSize: 12, color: colors.charcoal50 }}>in {c.parentName}</Text>}
+          </View>
+          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{c.slug}</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {c.bookCount > 0 ? (
+              <Pressable onPress={() => router.push(`/admin/products?categoryIds=${c.id}`)} hitSlop={6}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.forest }}>{c.bookCount} books</Text>
+              </Pressable>
+            ) : (
+              <Text style={{ fontSize: 12, color: colors.charcoal50 }}>0 books</Text>
+            )}
+            {!c.parentId && (
+              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{c.childCount} sub-categories</Text>
+            )}
+          </View>
+          {!c.deletable && c.blockedReasons.length > 0 && (
+            <Text style={{ fontSize: 11, color: colors.charcoal50 }}>Cannot delete: {c.blockedReasons.join('; ')}.</Text>
+          )}
+        </View>
+        <Pressable
+          onPress={() => setEditing(c)}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${c.name}`}
+          hitSlop={8}
+          style={{ padding: 6 }}
         >
-          {c.parentId && !flat && <CornerDownRight size={14} className="text-charcoal/40" aria-hidden="true" />}
-          {c.name}
-          {c.parentId && flat && <span className="text-xs text-charcoal/50">in {c.parentName}</span>}
-        </span>
-      ),
-    },
-    {
-      key: 'slug',
-      sortKey: 'slug',
-      header: 'Slug',
-      render: (c) => <code className="text-xs text-charcoal/60">{c.slug}</code>,
-    },
-    {
-      key: 'books',
-      sortKey: 'books',
-      header: 'Books',
-      className: 'text-right',
-      render: (c) =>
-        c.bookCount > 0 ? (
-          <Link to={`/admin/products?categoryIds=${c.id}`} className="font-semibold text-forest hover:underline">
-            {c.bookCount}
-          </Link>
-        ) : (
-          <span className="text-charcoal/40">0</span>
-        ),
-    },
-    {
-      key: 'children',
-      sortKey: 'children',
-      header: 'Sub-categories',
-      className: 'text-right',
-      render: (c) => (c.parentId ? <span className="text-charcoal/30">—</span> : c.childCount),
-    },
-    {
-      key: 'actions',
-      header: <span className="sr-only">Actions</span>,
-      className: 'w-24 text-right',
-      render: (c) => (
-        <span className="inline-flex gap-1">
-          <button
-            type="button"
-            onClick={() => setEditing(c)}
-            aria-label={`Edit ${c.name}`}
-            className={buttonClass.icon}
-          >
-            <Pencil size={16} />
-          </button>
-          <DeleteButton
-            compact
-            deletable={c.deletable}
-            reasons={c.blockedReasons}
-            label={`Delete ${c.name}`}
-            onDelete={() => askDelete(c)}
-          />
-        </span>
-      ),
-    },
-  ];
+          <Pencil size={18} color={colors.charcoal60} />
+        </Pressable>
+        <DeleteButton
+          compact
+          deletable={c.deletable}
+          reasons={c.blockedReasons}
+          label={`Delete ${c.name}`}
+          onDelete={() => askDelete(c)}
+        />
+      </AdminCard>
+    );
+  };
 
   return (
     <>
-      <AdminPageHeader
-        title="Categories"
-        description="Two levels: top-level categories and their sub-categories. A category can be deleted once it has no books and no sub-categories."
-        actions={
-          <button type="button" onClick={() => setEditing('new')} className={buttonClass.primary}>
-            <Plus size={16} /> Add category
-          </button>
-        }
-      />
-      <Toolbar
-        active={!!values.q || !!values.usage || !!values.sort}
-        onClear={() => update({ q: '', usage: '', sort: '' })}
-      >
-        <SearchInput
-          value={values.q}
-          onChange={(q) => update({ q })}
-          placeholder="Search by name or slug"
-          label="Search categories"
-        />
-        <FilterSelect
-          label="Delete"
-          value={values.usage as Usage}
-          onChange={(usage) => update({ usage })}
-          options={USAGE_OPTIONS}
-        />
-      </Toolbar>
-      {data && (
-        <p className="mb-2 text-xs text-charcoal/60" aria-live="polite">
-          {data.length} {data.length === 1 ? 'category' : 'categories'}
-        </p>
-      )}
-      <DataTable
-        caption="Categories"
-        columns={columns}
-        rows={rows}
-        rowKey={(c) => c.id}
-        sort={sort}
-        onSort={(key) => update({ sort: formatSort(toggleSort(sort, key)) })}
+      <AdminList
+        data={rows}
+        renderItem={renderItem}
+        keyExtractor={(c) => c.id}
         loading={isLoading}
         fetching={isFetching && !isLoading}
-        empty="No category matches these filters."
+        error={error ? toQueryError(error as QueryError)?.message : null}
+        onRetry={() => void refetch()}
+        onRefresh={() => refetch()}
+        skeletonHeight={80}
+        empty={{ title: 'No category matches these filters.', icon: Tags }}
+        fab={{ label: 'Add category', onPress: () => setEditing('new'), icon: <Plus size={18} color={colors.white} /> }}
+        header={
+          <View style={{ gap: 12 }}>
+            <AdminPageHeader description="Two levels: top-level categories and their sub-categories. A category can be deleted once it has no books and no sub-categories." />
+            <ListControls
+              search={{
+                value: values.q,
+                onChange: (q) => update({ q }),
+                placeholder: 'Search by name or slug',
+                label: 'Search categories',
+              }}
+              sort={{ options: SORT_OPTIONS, value: values.sort, onChange: (sort) => update({ sort }) }}
+              filterCount={values.usage ? 1 : 0}
+              onClear={() => update({ q: '', usage: '', sort: '' })}
+              filters={
+                <FilterSelect
+                  label="Delete"
+                  value={values.usage}
+                  onChange={(usage) => update({ usage })}
+                  options={USAGE_OPTIONS}
+                />
+              }
+            />
+            {data && (
+              <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                {data.length} {data.length === 1 ? 'category' : 'categories'}
+              </Text>
+            )}
+          </View>
+        }
       />
       <CategoryDialog editing={editing} categories={data ?? []} onClose={() => setEditing(null)} />
       {confirm.dialog}
@@ -200,7 +186,7 @@ function CategoryDialog({
 }) {
   const isNew = editing === 'new';
   return (
-    <Modal open={editing !== null} title={isNew ? 'Add category' : 'Edit category'} onClose={onClose}>
+    <Modal open={editing !== null} title={isNew ? 'Add category' : 'Edit category'} onClose={onClose} variant="sheet">
       {editing !== null && (
         <CategoryForm
           key={isNew ? 'new' : editing.id}
@@ -238,8 +224,7 @@ function CategoryForm({
   const parents = (lookups?.categories ?? categories).filter((c) => c.parentId === null && c.id !== category?.id);
   const lockedTopLevel = !!category && category.childCount > 0;
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = async () => {
     const next: typeof errors = {
       name: !form.name.trim()
         ? 'Name is required'
@@ -268,18 +253,18 @@ function CategoryForm({
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+    <View style={{ gap: 16 }}>
       {banner && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <Text accessibilityRole="alert" style={{ borderRadius: 6, backgroundColor: colors.red50, padding: 12, fontSize: 13, color: colors.red700 }}>
           {banner}
-        </p>
+        </Text>
       )}
       <FormField
         label="Name"
         value={form.name}
         maxLength={100}
-        onChange={(e) => {
-          setForm((f) => ({ ...f, name: e.target.value }));
+        onChangeText={(name) => {
+          setForm((f) => ({ ...f, name }));
           setErrors((er) => ({ ...er, name: null }));
         }}
         error={errors.name}
@@ -289,9 +274,10 @@ function CategoryForm({
         optional
         value={form.slug}
         maxLength={120}
+        autoCapitalize="none"
         placeholder={slugify(form.name) || 'worked-out-from-the-name'}
-        onChange={(e) => {
-          setForm((f) => ({ ...f, slug: e.target.value.toLowerCase() }));
+        onChangeText={(text) => {
+          setForm((f) => ({ ...f, slug: text.toLowerCase() }));
           setErrors((er) => ({ ...er, slug: null }));
         }}
         error={errors.slug}
@@ -299,30 +285,27 @@ function CategoryForm({
       />
       <SelectField
         label="Parent category"
-        value={form.parentId ?? ''}
+        value={form.parentId === null ? '' : String(form.parentId)}
         disabled={lockedTopLevel}
-        onChange={(e) => {
-          setForm((f) => ({ ...f, parentId: e.target.value ? Number(e.target.value) : null }));
+        options={[
+          { value: '', label: '— None (top-level) —' },
+          ...parents.map((p) => ({ value: String(p.id), label: p.name })),
+        ]}
+        onValueChange={(v) => {
+          setForm((f) => ({ ...f, parentId: v ? Number(v) : null }));
           setErrors((er) => ({ ...er, parentId: null }));
         }}
         error={errors.parentId}
         hint={lockedTopLevel ? 'It has sub-categories, so it stays top-level.' : 'Two levels at most.'}
-      >
-        <option value="">— None (top-level) —</option>
-        {parents.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </SelectField>
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={buttonClass.secondary}>
+      />
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+        <Button variant="outline" onPress={onClose}>
           Cancel
-        </button>
-        <button type="submit" disabled={creating || saving} className={buttonClass.primary}>
+        </Button>
+        <Button onPress={() => void submit()} loading={creating || saving}>
           {category ? 'Save' : 'Add category'}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </View>
+    </View>
   );
 }

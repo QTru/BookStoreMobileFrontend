@@ -1,12 +1,16 @@
-import { useState, type SubmitEvent } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Search } from 'lucide-react-native';
+import Button from '@/components/common/Button/Button';
+import Checkbox from '@/components/common/Checkbox/Checkbox';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
 import FormField from '@/components/common/FormField/FormField';
 import Modal from '@/components/common/Modal/Modal';
 import { adminError } from '@/features/admin/adminErrors';
-import { buttonClass } from '@/features/admin/adminStyles';
 import { useCreateShipmentMutation, useGetAssignableItemsQuery } from '@/features/admin/services/adminApi';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
+import { colors } from '@/styles/colors';
 
 /**
  * Opens an extra package for a confirmed order: type the order code, tick the physical lines that are in no package
@@ -23,7 +27,7 @@ export default function ShipmentCreateDialog({
   onCreated: (id: number) => void;
 }) {
   return (
-    <Modal open={open} title="Add shipment" onClose={onClose} size="max-w-lg">
+    <Modal open={open} title="Add shipment" onClose={onClose} variant="sheet">
       {open && <CreateForm onClose={onClose} onCreated={onCreated} />}
     </Modal>
   );
@@ -38,8 +42,8 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const { data: items, isFetching, error } = useGetAssignableItemsQuery(code, { skip: code === '' });
   const [create, { isLoading: creating }] = useCreateShipmentMutation();
 
-  const find = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const find = () => {
+    if (typed.trim() === '') return;
     setPicked([]);
     setBanner(null);
     setCode(typed.trim());
@@ -59,89 +63,93 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
 
   const notFound = error && 'status' in error && error.status === 404;
   return (
-    <div className="space-y-4">
-      <form onSubmit={find} className="flex items-end gap-2">
-        <div className="flex-1">
-          <FormField
-            label="Order code"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            placeholder="ORD202600001"
-            maxLength={30}
-            autoFocus
-            autoComplete="off"
-          />
-        </div>
-        <button type="submit" disabled={typed.trim() === '' || isFetching} className={buttonClass.secondary}>
-          {isFetching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
-          Find items
-        </button>
-      </form>
+    <View style={{ gap: 16 }}>
+      <FormField
+        label="Order code"
+        value={typed}
+        onChangeText={setTyped}
+        placeholder="ORD202600001"
+        maxLength={30}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        autoComplete="off"
+        returnKeyType="search"
+        onSubmitEditing={find}
+      />
+      <Button
+        variant="outline"
+        disabled={typed.trim() === ''}
+        loading={isFetching}
+        onPress={find}
+        icon={<Search size={16} color={colors.charcoal} />}
+      >
+        Find items
+      </Button>
 
-      {banner && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {banner}
-        </p>
-      )}
-      {notFound && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          There is no order {code}.
-        </p>
-      )}
+      {banner && <ErrorBanner message={banner} />}
+      {notFound && <ErrorBanner message={`There is no order ${code}.`} />}
 
       {items && items.length === 0 && (
-        <p role="status" className="rounded-md bg-charcoal/5 p-3 text-sm text-charcoal/70">
+        <Text accessibilityRole="alert" style={{ borderRadius: 6, backgroundColor: colors.charcoal10, padding: 12, fontSize: 14, color: colors.charcoal70 }}>
           Every physical item of {code} is already in a package.
-        </p>
+        </Text>
       )}
       {items && items.length > 0 && (
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Items waiting for a package</legend>
-          <ul className="divide-y divide-charcoal/10 rounded-lg ring-1 ring-charcoal/10">
-            {items.map((item) => (
-              <li key={item.id}>
-                <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(item.id)}
-                    onChange={(e) =>
-                      setPicked((p) => (e.target.checked ? [...p, item.id] : p.filter((id) => id !== item.id)))
-                    }
-                    className="size-4 accent-forest"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{item.productTitle}</span>
-                    <span className="text-xs text-charcoal/60">{item.sku}</span>
-                  </span>
-                  <span className="shrink-0 font-semibold">× {item.quantity}</span>
-                </label>
-              </li>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>
+            Items waiting for a package
+          </Text>
+          <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.charcoal10 }}>
+            {items.map((item, i) => (
+              <View
+                key={item.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: colors.charcoal10,
+                }}
+              >
+                <Checkbox
+                  style={{ flex: 1 }}
+                  checked={picked.includes(item.id)}
+                  onChange={(on) => setPicked((p) => (on ? [...p, item.id] : p.filter((id) => id !== item.id)))}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+                      {item.productTitle}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{item.sku}</Text>
+                  </View>
+                </Checkbox>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>× {item.quantity}</Text>
+              </View>
             ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => setPicked(picked.length === items.length ? [] : items.map((i) => i.id))}
-            className="mt-2 text-xs font-semibold text-forest hover:underline"
+          </View>
+          <Pressable
+            onPress={() => setPicked(picked.length === items.length ? [] : items.map((i) => i.id))}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={{ alignSelf: 'flex-start' }}
           >
-            {picked.length === items.length ? 'Clear selection' : 'Select all'}
-          </button>
-        </fieldset>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.forest, textDecorationLine: 'underline' }}>
+              {picked.length === items.length ? 'Clear selection' : 'Select all'}
+            </Text>
+          </Pressable>
+        </View>
       )}
 
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={buttonClass.secondary}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={creating || picked.length === 0}
-          onClick={() => void submit()}
-          className={buttonClass.primary}
-        >
-          {creating && <Loader2 size={16} className="animate-spin" />}
+      <View style={{ gap: 8 }}>
+        <Button fullWidth disabled={picked.length === 0} loading={creating} onPress={() => void submit()}>
           Add shipment
-        </button>
-      </div>
-    </div>
+        </Button>
+        <Button fullWidth variant="ghost" onPress={onClose}>
+          Cancel
+        </Button>
+      </View>
+    </View>
   );
 }

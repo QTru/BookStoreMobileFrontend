@@ -1,64 +1,63 @@
-import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCheck, Loader2, Mail, PackageCheck, Phone, UserRound } from 'lucide-react';
+import { Pressable, Text, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { CheckCheck, Mail, PackageCheck, Phone, UserRound } from 'lucide-react-native';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { PAYMENT_METHOD, PAYMENT_STATUS, formatDate, formatDateTime } from '@/features/orders/orderLabels';
 import OrderStatusBadge from '@/features/orders/components/OrderStatusBadge/OrderStatusBadge';
 import OrderTimeline from '@/features/orders/components/OrderTimeline/OrderTimeline';
 import OrderItems from '@/features/orders/components/OrderItems/OrderItems';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import Skeleton from '@/components/common/Skeleton/Skeleton';
 import { useConfirmOrderMutation, useGetAdminOrderQuery } from '@/features/admin/services/adminApi';
 import { adminError } from '@/features/admin/adminErrors';
 import { ACCOUNT_STATUS, SHIPMENT_BADGE } from '@/features/admin/adminLabels';
-import { buttonClass } from '@/features/admin/adminStyles';
-import { AdminPageHeader, Badge, Panel } from '@/features/admin/components/AdminUi/AdminUi';
+import { AdminPageHeader, AdminScreen, Panel, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
-
-const back = (
-  <Link to="/admin/orders" className="mb-2 inline-flex items-center gap-1 text-sm text-charcoal/60 hover:text-accent">
-    <ArrowLeft size={16} /> Orders
-  </Link>
-);
+import { colors } from '@/styles/colors';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div
-      className={`flex justify-between gap-3 ${strong ? 'border-t border-charcoal/10 pt-2 text-base font-bold' : ''}`}
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 12,
+        ...(strong ? { borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 8 } : null),
+      }}
     >
-      <dt className={strong ? '' : 'text-charcoal/60'}>{label}</dt>
-      <dd className={strong ? 'text-accent' : ''}>{value}</dd>
-    </div>
+      <Text style={{ fontSize: strong ? 16 : 14, fontWeight: strong ? '700' : '400', color: strong ? colors.charcoal : colors.charcoal60 }}>
+        {label}
+      </Text>
+      <Text style={{ fontSize: strong ? 16 : 14, fontWeight: strong ? '700' : '400', color: strong ? colors.accent : colors.charcoal }}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
 /** One order as the customer sees it, plus who placed it. The back office can confirm it (opening its package). */
 export default function AdminOrderDetail() {
-  const { code = '' } = useParams();
-  const { data, isLoading, error } = useGetAdminOrderQuery(code);
+  const { code = '' } = useLocalSearchParams<{ code: string }>();
+  const { data, isLoading, error, refetch } = useGetAdminOrderQuery(code);
   const dispatch = useAppDispatch();
   const [confirmOrder, { isLoading: confirming }] = useConfirmOrderMutation();
 
-  useEffect(() => {
-    document.title = `Order ${code} · Admin`;
-  }, [code]);
-
   if (isLoading) {
     return (
-      <>
-        {back}
-        <div className="mt-2 h-8 w-64 animate-pulse rounded bg-charcoal/10" />
-        <div className="mt-5 h-96 animate-pulse rounded-lg bg-charcoal/10" />
-      </>
+      <AdminScreen>
+        <Skeleton height={32} width={220} />
+        <Skeleton height={320} radius={12} />
+      </AdminScreen>
     );
   }
   if (error || !data) {
+    const notFound = error && 'status' in error && error.status === 404;
     return (
-      <>
-        {back}
-        <p className="mt-4 rounded-lg bg-white p-8 text-center ring-1 ring-charcoal/10">
-          {error && 'status' in error && error.status === 404 ? `There is no order ${code}.` : 'Could not load it.'}
-        </p>
-      </>
+      <AdminScreen>
+        <ErrorBanner message={notFound ? `There is no order ${code}.` : 'Could not load it.'} onRetry={notFound ? undefined : () => void refetch()} />
+      </AdminScreen>
     );
   }
 
@@ -85,131 +84,140 @@ export default function AdminOrderDetail() {
   };
 
   return (
-    <>
+    <AdminScreen>
+      <Stack.Screen options={{ title: `Order ${order.orderCode}` }} />
       <AdminPageHeader
-        back={back}
         title={`Order ${order.orderCode}`}
         description={`Placed ${formatDateTime(order.createdAt)}`}
         actions={
-          <>
+          <View style={{ gap: 10, alignSelf: 'stretch' }}>
             <OrderStatusBadge status={order.status} itemCount={order.itemCount} deliveredCount={order.deliveredCount} />
             {order.status === 'PENDING' && (
-              <button
-                type="button"
-                onClick={() => void confirm()}
+              <Button
+                onPress={() => void confirm()}
+                loading={confirming}
                 disabled={confirming || awaitingPayment}
-                title={awaitingPayment ? 'Waiting for the customer to pay online' : undefined}
-                className={buttonClass.primary}
+                icon={<CheckCheck size={16} color={colors.white} />}
               >
-                {confirming ? <Loader2 size={16} className="animate-spin" /> : <CheckCheck size={16} />}
                 Confirm order
-              </button>
+              </Button>
             )}
-          </>
+          </View>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0 space-y-4">
-          <OrderTimeline order={order} />
-          <OrderItems order={order} />
-        </div>
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <Panel title="Customer">
-            <p className="flex items-center gap-2 font-semibold">
-              <UserRound size={16} className="text-forest" />
-              <Link to={`/admin/accounts/${customer.id}`} className="hover:text-accent hover:underline">
-                {customer.fullName}
-              </Link>
-              {customer.status !== 'ACTIVE' && (
-                <Badge
-                  label={ACCOUNT_STATUS[customer.status].label}
-                  className={ACCOUNT_STATUS[customer.status].badge}
-                />
-              )}
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-sm text-charcoal/70">
-              <Mail size={14} /> {customer.email}
-            </p>
-            {customer.phone && (
-              <p className="flex items-center gap-2 text-sm text-charcoal/70">
-                <Phone size={14} /> {customer.phone}
-              </p>
-            )}
-          </Panel>
-          {order.status === 'PENDING' && awaitingPayment && (
-            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              Waiting for the customer to pay online: it can be confirmed once it is paid.
-            </p>
+      {order.status === 'PENDING' && awaitingPayment && (
+        <View accessibilityRole="alert" style={{ borderRadius: 8, backgroundColor: '#fffbeb', padding: 12 }}>
+          <Text style={{ fontSize: 14, color: '#92400e' }}>
+            Waiting for the customer to pay online: it can be confirmed once it is paid.
+          </Text>
+        </View>
+      )}
+
+      <OrderTimeline order={order} />
+      <View style={{ gap: 12 }}>
+        <OrderItems order={order} />
+      </View>
+
+      <Panel title="Customer">
+        <View style={{ gap: 6 }}>
+          <Pressable
+            onPress={() => router.push(`/admin/accounts/${customer.id}` as never)}
+            accessibilityRole="link"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
+          >
+            <UserRound size={16} color={colors.forest} />
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.forest }}>{customer.fullName}</Text>
+            {customer.status !== 'ACTIVE' && <StatusBadge {...ACCOUNT_STATUS[customer.status]} />}
+          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Mail size={14} color={colors.charcoal70} />
+            <Text selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+              {customer.email}
+            </Text>
+          </View>
+          {customer.phone && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Phone size={14} color={colors.charcoal70} />
+              <Text selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+                {customer.phone}
+              </Text>
+            </View>
           )}
-          {order.shipments.length > 0 && (
-            <Panel title="Shipments">
-              <ul className="space-y-2 text-sm">
-                {order.shipments.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-2">
-                    <Link
-                      to={`/admin/shipments?q=${encodeURIComponent(order.orderCode)}`}
-                      className="inline-flex items-center gap-1.5 font-semibold text-forest hover:underline"
-                    >
-                      <PackageCheck size={14} /> #{s.id}
-                    </Link>
-                    <span className="min-w-0 truncate text-xs text-charcoal/60">{s.carrier ?? 'No carrier yet'}</span>
-                    <Badge label={SHIPMENT_BADGE[s.status].label} className={SHIPMENT_BADGE[s.status].badge} />
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
-          <Panel title="Amounts">
-            <dl className="space-y-1.5 text-sm">
-              <Row label={`Subtotal (${order.totalQuantity} books)`} value={formatCurrency(order.subtotal)} />
-              {order.voucherDiscount > 0 && <Row label="Voucher" value={`−${formatCurrency(order.voucherDiscount)}`} />}
-              {address && (
-                <Row label="Shipping" value={order.shippingFee > 0 ? formatCurrency(order.shippingFee) : 'Free'} />
-              )}
-              <Row label="Total" value={formatCurrency(order.total)} strong />
-            </dl>
-          </Panel>
-          {order.payment && (
-            <Panel title="Payment">
-              <p className="text-sm">
-                {PAYMENT_METHOD[order.payment.method]}
-                {order.payment.provider && <span className="text-charcoal/60"> · {order.payment.provider}</span>}
-              </p>
-              <p
-                className={`text-sm font-semibold ${order.payment.status === 'PAID' ? 'text-forest' : 'text-charcoal/60'}`}
-              >
-                {PAYMENT_STATUS[order.payment.status]}
-                {order.payment.paidAt && (
-                  <span className="font-normal text-charcoal/60"> · {formatDate(order.payment.paidAt)}</span>
-                )}
-              </p>
-            </Panel>
-          )}
-          {address && (
-            <Panel title="Delivery address">
-              <address className="text-sm not-italic">
-                <p className="font-semibold">{address.name}</p>
-                <p className="text-charcoal/70">{address.phone}</p>
-                <p className="mt-1 text-charcoal/70">
-                  {address.addressLine}
-                  <br />
-                  {[address.ward, address.district, address.province].filter(Boolean).join(', ')}
-                </p>
-              </address>
-            </Panel>
-          )}
-          {order.note && (
-            <Panel title="Customer note">
-              <p className="whitespace-pre-line break-words text-sm text-charcoal/70">{order.note}</p>
-            </Panel>
-          )}
-          {order.cancelReason && (
-            <Panel title="Cancellation">
-              <p className="text-sm text-charcoal/70">{order.cancelReason}</p>
-            </Panel>
-          )}
-        </aside>
-      </div>
-    </>
+        </View>
+      </Panel>
+
+      {order.shipments.length > 0 && (
+        <Panel title="Shipments">
+          <View style={{ gap: 10 }}>
+            {order.shipments.map((s) => (
+              <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Pressable
+                  onPress={() => router.push(`/admin/shipments?q=${encodeURIComponent(order.orderCode)}` as never)}
+                  accessibilityRole="link"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                >
+                  <PackageCheck size={14} color={colors.forest} />
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: colors.forest }}>#{s.id}</Text>
+                </Pressable>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, color: colors.charcoal60 }}>
+                  {s.carrier ?? 'No carrier yet'}
+                </Text>
+                <StatusBadge {...SHIPMENT_BADGE[s.status]} />
+              </View>
+            ))}
+          </View>
+        </Panel>
+      )}
+
+      <Panel title="Amounts">
+        <View style={{ gap: 6 }}>
+          <Row label={`Subtotal (${order.totalQuantity} books)`} value={formatCurrency(order.subtotal)} />
+          {order.voucherDiscount > 0 && <Row label="Voucher" value={`−${formatCurrency(order.voucherDiscount)}`} />}
+          {address && <Row label="Shipping" value={order.shippingFee > 0 ? formatCurrency(order.shippingFee) : 'Free'} />}
+          <Row label="Total" value={formatCurrency(order.total)} strong />
+        </View>
+      </Panel>
+
+      {order.payment && (
+        <Panel title="Payment">
+          <Text style={{ fontSize: 14, color: colors.charcoal }}>
+            {PAYMENT_METHOD[order.payment.method]}
+            {order.payment.provider ? <Text style={{ color: colors.charcoal60 }}> · {order.payment.provider}</Text> : null}
+          </Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: order.payment.status === 'PAID' ? colors.forest : colors.charcoal60 }}>
+            {PAYMENT_STATUS[order.payment.status]}
+            {order.payment.paidAt ? (
+              <Text style={{ fontWeight: '400', color: colors.charcoal60 }}> · {formatDate(order.payment.paidAt)}</Text>
+            ) : null}
+          </Text>
+        </Panel>
+      )}
+
+      {address && (
+        <Panel title="Delivery address">
+          <View style={{ gap: 2 }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>{address.name}</Text>
+            <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{address.phone}</Text>
+            <Text style={{ marginTop: 4, fontSize: 14, color: colors.charcoal70 }}>{address.addressLine}</Text>
+            <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
+              {[address.ward, address.district, address.province].filter(Boolean).join(', ')}
+            </Text>
+          </View>
+        </Panel>
+      )}
+
+      {order.note && (
+        <Panel title="Customer note">
+          <Text selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+            {order.note}
+          </Text>
+        </Panel>
+      )}
+      {order.cancelReason && (
+        <Panel title="Cancellation">
+          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>{order.cancelReason}</Text>
+        </Panel>
+      )}
+    </AdminScreen>
   );
 }

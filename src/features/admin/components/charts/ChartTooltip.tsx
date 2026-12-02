@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { colors } from '@/styles/colors';
 
 export interface TooltipRow {
   label: string;
@@ -6,29 +8,29 @@ export interface TooltipRow {
   color?: string;
 }
 
-/** The small card shown while hovering a chart: a title and one row per value. */
+/** The small card that describes a chart point (there is no hover on a phone: charts show it under the chart when a point is tapped). */
 export function ChartTooltip({ title, rows }: { title?: ReactNode; rows: TooltipRow[] }) {
   return (
-    <div className="rounded-md bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-charcoal/15">
-      {title && <p className="mb-1 font-semibold">{title}</p>}
-      <ul className="space-y-0.5">
-        {rows.map((r) => (
-          <li key={r.label} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-charcoal/70">
-              {r.color && (
-                <span className="size-2.5 rounded-sm" style={{ backgroundColor: r.color }} aria-hidden="true" />
-              )}
-              {r.label}
-            </span>
-            <span className="font-semibold tabular-nums">{r.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <View style={{ borderRadius: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.charcoal10, paddingHorizontal: 12, paddingVertical: 8, gap: 4 }}>
+      {title ? <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{title}</Text> : null}
+      {rows.map((r) => (
+        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {r.color ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: r.color }} /> : null}
+            <Text style={{ fontSize: 13, color: colors.charcoal70 }}>{r.label}</Text>
+          </View>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.charcoal }}>{r.value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
 /** Shown in place of a chart when the period has nothing to draw. */
 export function ChartEmpty({ children = 'No data in this period.' }: { children?: ReactNode }) {
-  return <p className="flex h-40 items-center justify-center text-sm text-charcoal/50">{children}</p>;
+  return (
+    <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 14, color: colors.charcoal50 }}>{children}</Text>
+    </View>
+  );
 }

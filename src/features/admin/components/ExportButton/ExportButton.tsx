@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download } from 'lucide-react-native';
 import type { QueryValue } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
-import { buttonClass } from '@/features/admin/adminStyles';
+import Button, { type ButtonVariant } from '@/components/common/Button/Button';
 import { downloadFile } from '@/features/admin/download';
+import { colors } from '@/styles/colors';
 
 /**
- * Downloads a file from the server: a list's Excel export (`params` are the screen's current filters and sort, so
- * the file holds everything that matches them, not just the page on screen) or a document such as a receipt PDF.
+ * Downloads a file from the server and opens the share sheet: a list's Excel export (`params` are the screen's
+ * current filters and sort, so the file holds everything that matches them, not just the page on screen) or a
+ * document such as a receipt PDF.
  */
 export default function ExportButton({
   url,
@@ -16,13 +18,18 @@ export default function ExportButton({
   fileName,
   label = 'Export Excel',
   disabled = false,
+  variant = 'outline',
+  size = 'md',
 }: {
+  /** API path, e.g. '/api/admin/orders/export'. */
   url: string;
   params?: Record<string, QueryValue>;
-  /** Used only when the server names no file. */
+  /** Saved under this name, with extension (e.g. `orders-2026-11-25.xlsx`). */
   fileName: string;
   label?: string;
   disabled?: boolean;
+  variant?: ButtonVariant;
+  size?: 'md' | 'sm';
 }) {
   const dispatch = useAppDispatch();
   const token = useAppSelector((state) => state.auth.token);
@@ -41,13 +48,15 @@ export default function ExportButton({
   };
 
   return (
-    <button type="button" onClick={run} disabled={busy || disabled} className={buttonClass.secondary}>
-      {busy ? (
-        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-      ) : (
-        <Download size={16} aria-hidden="true" />
-      )}
+    <Button
+      variant={variant}
+      size={size}
+      onPress={() => void run()}
+      loading={busy}
+      disabled={disabled}
+      icon={<Download size={16} color={colors.charcoal} />}
+    >
       {busy ? 'Preparing…' : label}
-    </button>
+    </Button>
   );
 }

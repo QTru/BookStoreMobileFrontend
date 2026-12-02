@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { ChartEmpty } from './ChartTooltip';
 import { CHART } from './chartTheme';
+import { colors } from '@/styles/colors';
 
 export interface RankedItem {
   key: string | number;
@@ -10,6 +12,7 @@ export interface RankedItem {
   value: number;
   /** The figure written at the end of the bar. */
   display: string;
+  /** Route path to open when the row is tapped (e.g. '/admin/products/12'). */
   to?: string;
 }
 
@@ -21,44 +24,35 @@ export default function RankedList({ items, color = CHART.revenue }: { items: Ra
   if (items.length === 0) return <ChartEmpty />;
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
-    <ol className="space-y-3">
+    <View style={{ gap: 12 }}>
       {items.map((item, index) => {
-        const head = (
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="w-4 shrink-0 text-right text-xs tabular-nums text-charcoal/40">{index + 1}</span>
-              <span className="truncate font-semibold group-hover:text-accent">{item.label}</span>
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">{item.display}</span>
-          </div>
+        const body = (
+          <View style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={{ width: 16, textAlign: 'right', fontSize: 12, color: colors.charcoal50 }}>{index + 1}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+                  {item.label}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{item.display}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 24 }}>
+              <View style={{ flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.charcoal10 }}>
+                <View style={{ width: `${(item.value / max) * 100}%`, height: '100%', borderRadius: 4, backgroundColor: color }} />
+              </View>
+              {item.detail ? <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{item.detail}</Text> : null}
+            </View>
+          </View>
         );
-        const bar = (
-          <div className="mt-1 flex items-center gap-2 pl-6">
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-charcoal/5">
-              <span
-                className="block h-full rounded-full"
-                style={{ width: `${(item.value / max) * 100}%`, backgroundColor: color }}
-              />
-            </span>
-            {item.detail && <span className="shrink-0 text-xs text-charcoal/50">{item.detail}</span>}
-          </div>
-        );
-        return (
-          <li key={item.key}>
-            {item.to ? (
-              <Link to={item.to} className="group block">
-                {head}
-                {bar}
-              </Link>
-            ) : (
-              <div className="group">
-                {head}
-                {bar}
-              </div>
-            )}
-          </li>
+        return item.to ? (
+          <Pressable key={item.key} onPress={() => router.push(item.to as never)} accessibilityRole="link" accessibilityLabel={`${item.label}, ${item.display}`}>
+            {body}
+          </Pressable>
+        ) : (
+          <View key={item.key}>{body}</View>
         );
       })}
-    </ol>
+    </View>
   );
 }

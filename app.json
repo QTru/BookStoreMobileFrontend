@@ -30,7 +30,8 @@
       "expo-font",
       "expo-dev-client",
       "expo-image",
-      "expo-sharing"
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "bookstore",
     "extra": {

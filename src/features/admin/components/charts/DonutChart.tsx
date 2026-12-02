@@ -1,123 +1,110 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import Svg, { Circle } from 'react-native-svg';
 import { ChartEmpty } from './ChartTooltip';
+import { colors } from '@/styles/colors';
 
 export interface Slice {
   key: string;
   label: string;
   value: number;
   color: string;
-  /** Where the legend entry goes when clicked (optional). */
+  /** Route path opened when the legend entry is tapped (optional). */
   to?: string;
 }
 
+const SIZE = 176;
+const STROKE = 28;
+const R = (SIZE - STROKE) / 2;
+const CIRC = 2 * Math.PI * R;
+
 /**
- * A donut with its legend beside it. The legend names every slice with its figure (colour is never the only
- * clue) and its entries can link to the matching list. Hovering a slice or hovering / focusing its
- * legend entry highlights both; details stay in the legend so the centre is always readable.
+ * A donut with its legend under it. The legend names every slice with its figure and share (colour is never the only
+ * clue); tapping an entry highlights its slice, and opens its page when it has a `to`.
  * Slices start at 12 o'clock and run clockwise from largest to smallest, matching the legend.
  */
 export default function DonutChart({
   slices,
   format,
   centre,
-  unit,
   ariaLabel,
 }: {
   slices: Slice[];
   /** How a slice value is written in the legend. */
   format: (value: number) => string;
-  /** Text in the hole (e.g. the total). */
+  /** Content of the hole (e.g. the total): Text nodes. */
   centre?: ReactNode;
-  /** Accessible label for the values in the legend, e.g. "Orders". */
+  /** Kept for parity with the web (screen-reader unit); unused on mobile. */
   unit?: string;
+  /** Accessible description of the chart. */
   ariaLabel: string;
 }) {
-  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   if (total === 0) return <ChartEmpty />;
   // Sort a copy: keep each slice's colour / link and leave the caller's data untouched.
-  // Equal values retain their input order; zero-value entries stay at the end of the legend.
   const ordered = [...slices].sort((a, b) => b.value - a.value);
   const drawn = ordered.filter((s) => s.value > 0);
-  const selectedKey = hoveredKey ?? focusedKey;
-  // A refetch can remove the highlighted slice while the pointer / focus stays where it was.
-  const activeKey = drawn.some((s) => s.key === selectedKey) ? selectedKey : null;
+  const active = drawn.some((s) => s.key === selected) ? selected : null;
+  const gap = drawn.length > 1 ? 2 : 0;
+
+  const arcs = drawn.map((s, i) => {
+    const length = (s.value / total) * CIRC;
+    const before = drawn.slice(0, i).reduce((sum, d) => sum + (d.value / total) * CIRC, 0);
+    return { slice: s, dash: Math.max(length - gap, 0.5), offset: before };
+  });
 
   return (
-    <div className="grid h-full items-center justify-items-center gap-5 sm:grid-cols-2">
-      <div className="relative size-48 shrink-0" role="img" aria-label={ariaLabel}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={drawn}
-              dataKey="value"
-              nameKey="label"
-              startAngle={90}
-              endAngle={-270}
-              innerRadius="62%"
-              outerRadius="100%"
-              paddingAngle={drawn.length > 1 ? 1.5 : 0}
-              stroke="none"
-              isAnimationActive={false}
-              onMouseEnter={(_slice: unknown, index: number) => setHoveredKey(drawn[index]?.key ?? null)}
-              onMouseLeave={() => setHoveredKey(null)}
-            >
-              {drawn.map((s) => (
-                <Cell key={s.key} fill={s.color} opacity={activeKey !== null && activeKey !== s.key ? 0.35 : 1} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        {centre && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+    <View style={{ alignItems: 'center', gap: 16 }}>
+      <View style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="image" accessibilityLabel={ariaLabel}>
+        <Svg width={SIZE} height={SIZE}>
+          {arcs.map(({ slice, dash, offset: o }) => (
+            <Circle
+              key={slice.key}
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={R}
+              fill="none"
+              stroke={slice.color}
+              strokeWidth={STROKE}
+              strokeOpacity={active !== null && active !== slice.key ? 0.3 : 1}
+              strokeDasharray={`${dash} ${CIRC - dash}`}
+              strokeDashoffset={-o}
+              rotation={-90}
+              origin={`${SIZE / 2}, ${SIZE / 2}`}
+            />
+          ))}
+        </Svg>
+        {centre ? (
+          <View pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center', maxWidth: SIZE - STROKE * 2 - 8 }}>
             {centre}
-          </div>
-        )}
-      </div>
-      <ul className="w-full max-w-60 min-w-0 space-y-1 text-sm sm:w-52 sm:justify-self-center">
+          </View>
+        ) : null}
+      </View>
+      <View style={{ alignSelf: 'stretch', gap: 4 }}>
         {ordered.map((s) => {
-          const highlighted = activeKey === s.key;
-          const rowClass = `flex items-center gap-2 rounded px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            highlighted ? 'bg-forest/10' : 'hover:bg-charcoal/5'
-          }`;
-          const row = (
-            <>
-              <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: s.color }} aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <span className={`block truncate ${highlighted ? 'text-forest' : 'text-charcoal/80'}`}>{s.label}</span>
-                <span className="block text-xs tabular-nums text-charcoal/60">
-                  <span className="font-semibold text-charcoal">{format(s.value)}</span> ·{' '}
-                  {((s.value / total) * 100).toFixed(1)}%
-                </span>
-              </span>
-            </>
-          );
+          const highlighted = active === s.key;
           return (
-            <li
+            <Pressable
               key={s.key}
-              onMouseEnter={() => setHoveredKey(s.key)}
-              onMouseLeave={() => setHoveredKey(null)}
-              onFocus={() => setFocusedKey(s.key)}
-              onBlur={() => setFocusedKey(null)}
+              onPress={() => (s.to ? router.push(s.to as never) : setSelected(highlighted ? null : s.key))}
+              onLongPress={() => setSelected(highlighted ? null : s.key)}
+              accessibilityRole={s.to ? 'link' : 'button'}
+              accessibilityLabel={`${s.label}: ${format(s.value)}, ${((s.value / total) * 100).toFixed(1)}%`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: highlighted ? colors.forest10 : 'transparent' }}
             >
-              {s.to ? (
-                <Link to={s.to} className={rowClass} title={s.label}>
-                  {row}
-                  {unit && <span className="sr-only">{unit}</span>}
-                </Link>
-              ) : (
-                <div tabIndex={0} className={rowClass} title={s.label}>
-                  {row}
-                  {unit && <span className="sr-only">{unit}</span>}
-                </div>
-              )}
-            </li>
+              <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: s.color }} />
+              <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: highlighted ? colors.forest : colors.charcoal70 }}>
+                {s.label}
+              </Text>
+              <Text style={{ fontSize: 13, color: colors.charcoal60 }}>
+                <Text style={{ fontWeight: '700', color: colors.charcoal }}>{format(s.value)}</Text> · {((s.value / total) * 100).toFixed(1)}%
+              </Text>
+            </Pressable>
           );
         })}
-      </ul>
-    </div>
+      </View>
+    </View>
   );
 }

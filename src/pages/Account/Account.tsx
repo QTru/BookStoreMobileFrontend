@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ChevronRight, Heart, LogOut, Package, UserRound } from 'lucide-react-native';
+import { ChevronRight, Heart, LogOut, Package, ShieldCheck, UserRound } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
 import { logout, selectIsLoggedIn, selectUser } from '@/features/auth/authSlice';
@@ -107,6 +107,12 @@ function AccountContent() {
           </Pressable>
         ))}
       </View>
+
+      {user.role === 'ADMIN' && (
+        <Button fullWidth onPress={() => router.push('/admin' as never)} icon={<ShieldCheck size={18} color={colors.white} />}>
+          Admin panel
+        </Button>
+      )}
 
       {/* Keyed by account so forms reset if a different user signs in. */}
       <ProfileSection key={`profile-${user.id}`} user={user} />

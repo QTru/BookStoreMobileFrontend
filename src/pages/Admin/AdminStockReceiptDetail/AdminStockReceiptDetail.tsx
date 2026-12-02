@@ -1,13 +1,14 @@
-import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Check, Pencil } from 'lucide-react';
+import { Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Building2, Check, Pencil } from 'lucide-react-native';
 import BookCover from '@/components/common/BookCover/BookCover';
+import Button from '@/components/common/Button/Button';
+import ErrorBanner from '@/components/common/ErrorBanner/ErrorBanner';
+import Skeleton from '@/components/common/Skeleton/Skeleton';
 import { FORMAT_LABELS } from '@/features/catalogue/catalogueLabels';
 import { adminError } from '@/features/admin/adminErrors';
 import { PURCHASE_TYPE, RECEIPT_STATUS } from '@/features/admin/adminLabels';
-import { buttonClass } from '@/features/admin/adminStyles';
-import { AdminPageHeader, Badge, Panel } from '@/features/admin/components/AdminUi/AdminUi';
-import DataTable, { type Column } from '@/features/admin/components/DataTable/DataTable';
+import { AdminPageHeader, AdminScreen, Panel, StatusBadge } from '@/features/admin/components/AdminUi/AdminUi';
 import ExportButton from '@/features/admin/components/ExportButton/ExportButton';
 import { useConfirm } from '@/features/admin/hooks/useConfirm';
 import {
@@ -18,22 +19,24 @@ import {
 import { formatDateTime } from '@/features/orders/orderLabels';
 import { useAppDispatch } from '@/store/hooks';
 import { showToast } from '@/store/slices/toastSlice';
+import { colors } from '@/styles/colors';
 import { formatCurrencyExact } from '@/utils/formatCurrency';
-import type { StockReceiptItem } from '@/types/admin.types';
 
-const back = (
-  <Link
-    to="/admin/stock-receipts"
-    className="mb-2 inline-flex items-center gap-1 text-sm text-charcoal/60 hover:text-accent"
-  >
-    <ArrowLeft size={16} /> Stock receipts
-  </Link>
-);
-const numberCell = 'whitespace-nowrap text-right tabular-nums';
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+      <Text style={{ fontSize: 14, color: colors.charcoal60 }}>{label}</Text>
+      <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: 14, fontWeight: strong ? '700' : '400', color: colors.charcoal }}>
+        {value}
+      </Text>
+    </View>
+  );
+}
 
-/** /admin/stock-receipts/:id: a receipt with its supplier and lines. A draft can be edited, confirmed or cancelled. */
+/** /admin/stock-receipts/[id]: a receipt with its supplier and lines. A draft can be edited, confirmed or cancelled. */
 export default function AdminStockReceiptDetail() {
-  const id = Number(useParams().id);
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = Number(routeId);
   const validId = Number.isSafeInteger(id) && id > 0;
   const {
     currentData: receipt,
@@ -49,22 +52,20 @@ export default function AdminStockReceiptDetail() {
   const dispatch = useAppDispatch();
   const busy = confirming.isLoading || cancelling.isLoading;
 
-  useEffect(() => {
-    document.title = `${receipt?.code ?? 'Stock receipt'} · Admin`;
-  }, [receipt?.code]);
-
   if (!validId || error) {
     return (
-      <>
-        <AdminPageHeader back={back} title="Stock receipt" />
-        <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-          {!validId ? 'This receipt does not exist.' : adminError(error).message}
-        </p>
-      </>
+      <AdminScreen>
+        <ErrorBanner message={!validId ? 'This receipt does not exist.' : adminError(error).message} onRetry={validId ? () => void refetch() : undefined} />
+      </AdminScreen>
     );
   }
-  if (!receipt)
-    return <div role="status" aria-label="Loading" className="h-80 animate-pulse rounded-lg bg-charcoal/10" />;
+  if (!receipt) {
+    return (
+      <AdminScreen>
+        <Skeleton height={320} radius={12} />
+      </AdminScreen>
+    );
+  }
 
   const draft = receipt.status === 'DRAFT';
   const status = RECEIPT_STATUS[receipt.status];
@@ -79,14 +80,14 @@ export default function AdminStockReceiptDetail() {
       danger: kind === 'cancel',
       message:
         kind === 'confirm' ? (
-          <>
+          <Text style={{ fontSize: 14, color: colors.charcoal70 }}>
             Receive{' '}
-            <strong>
+            <Text style={{ fontWeight: '700' }}>
               {copies.toLocaleString()} {copies === 1 ? 'copy' : 'copies'} in {editions}
-            </strong>{' '}
-            from {supplier.name}, worth <strong>{formatCurrencyExact(receipt.totalCost)}</strong>. The stock goes up at
-            once, and the receipt can no longer be edited or cancelled.
-          </>
+            </Text>{' '}
+            from {supplier.name}, worth <Text style={{ fontWeight: '700' }}>{formatCurrencyExact(receipt.totalCost)}</Text>.
+            The stock goes up at once, and the receipt can no longer be edited or cancelled.
+          </Text>
         ) : (
           'The draft is kept as cancelled. The stock does not change.'
         ),
@@ -108,146 +109,118 @@ export default function AdminStockReceiptDetail() {
       },
     });
 
-  const columns: Column<StockReceiptItem>[] = [
-    {
-      key: 'edition',
-      header: 'Edition',
-      className: 'min-w-52',
-      render: (item) => (
-        <div className="flex items-center gap-3">
-          <BookCover src={item.coverImageUrl} title={item.title} iconSize={14} className="w-8 shrink-0 rounded" />
-          <div className="min-w-0">
-            <p className="break-words font-semibold">{item.title}</p>
-            <p className="break-words text-xs text-charcoal/60">
-              {item.sku} · {FORMAT_LABELS[item.format]}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    { key: 'quantity', header: 'Qty', className: numberCell, render: (item) => item.quantity.toLocaleString() },
-    {
-      key: 'cover',
-      header: 'Cover price',
-      className: numberCell,
-      render: (item) => formatCurrencyExact(item.coverPrice),
-    },
-    { key: 'discount', header: 'Discount', className: numberCell, render: (item) => `${item.discountPercentage}%` },
-    { key: 'cost', header: 'Unit cost', className: numberCell, render: (item) => formatCurrencyExact(item.unitCost) },
-    {
-      key: 'amount',
-      header: 'Amount',
-      className: `${numberCell} font-semibold`,
-      render: (item) => formatCurrencyExact(item.amount),
-    },
-  ];
-  if (receipt.status !== 'CANCELLED') {
-    columns.push({
-      key: 'stock',
-      header: draft ? 'In stock now' : 'Stock after receipt',
-      className: numberCell,
-      render: (item) => (draft ? item.currentStock : item.balanceAfter)?.toLocaleString() ?? '—',
-    });
-  }
-
   return (
-    <>
-      <AdminPageHeader
-        back={back}
-        title={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 break-words">{receipt.code}</span>
-            <Badge label={status.label} className={`font-sans ${status.badge}`} />
-          </span>
-        }
-        description={`Created ${formatDateTime(receipt.createdAt)}`}
-        actions={
-          draft ? (
-            <>
-              <button type="button" disabled={busy} onClick={() => act('cancel')} className={buttonClass.secondary}>
-                Cancel draft
-              </button>
-              <Link to={`/admin/stock-receipts/${id}/edit`} className={buttonClass.secondary}>
-                <Pencil size={16} /> Edit draft
-              </Link>
-              <button
-                type="button"
-                disabled={busy || receipt.items.length === 0}
-                onClick={() => act('confirm')}
-                className={buttonClass.primary}
-              >
-                <Check size={16} /> Confirm receipt
-              </button>
-            </>
-          ) : (
-            receipt.status === 'CONFIRMED' && (
-              <ExportButton
-                url={`/api/admin/stock-receipts/${id}/pdf`}
-                fileName={`${receipt.code}.pdf`}
-                label="Download PDF"
-              />
-            )
-          )
-        }
-      />
+    <AdminScreen>
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: colors.charcoal }}>{receipt.code}</Text>
+          <StatusBadge {...status} />
+        </View>
+        <AdminPageHeader description={`Created ${formatDateTime(receipt.createdAt)}`} />
+      </View>
 
-      <div className="space-y-5">
-        <div className="grid gap-5 md:grid-cols-2">
-          <Panel title="Supplier">
-            <p className="flex items-start gap-2 font-semibold">
-              <Building2 size={16} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" /> {supplier.name}
-            </p>
-            <div className="mt-2 space-y-1 break-words text-sm text-charcoal/70">
-              {supplier.contactName && <p>{supplier.contactName}</p>}
-              {supplier.address && <p>{supplier.address}</p>}
-              {supplier.phone && <p>{supplier.phone}</p>}
-              {supplier.email && <p>{supplier.email}</p>}
-              {supplier.taxCode && <p>Tax code {supplier.taxCode}</p>}
-            </div>
-          </Panel>
-          <Panel title="Summary">
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-charcoal/60">Purchase type</dt>
-                <dd>{PURCHASE_TYPE[receipt.purchaseType]}</dd>
-              </div>
-              {receipt.importedAt && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-charcoal/60">Received</dt>
-                  <dd className="text-right">{formatDateTime(receipt.importedAt)}</dd>
-                </div>
-              )}
-              {receipt.importedBy && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-charcoal/60">Confirmed by</dt>
-                  <dd className="text-right">{receipt.importedBy}</dd>
-                </div>
-              )}
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-charcoal/10 pt-3">
-                <dt className="font-semibold">Receipt value</dt>
-                <dd className="text-lg font-bold tabular-nums text-forest">{formatCurrencyExact(receipt.totalCost)}</dd>
-              </div>
-            </dl>
-          </Panel>
-        </div>
+      {draft ? (
+        <View style={{ gap: 8 }}>
+          <Button
+            fullWidth
+            disabled={busy || receipt.items.length === 0}
+            onPress={() => act('confirm')}
+            icon={<Check size={16} color={colors.paper} />}
+          >
+            Confirm receipt
+          </Button>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              variant="outline"
+              style={{ flex: 1 }}
+              onPress={() => router.push(`/admin/stock-receipts/${id}/edit`)}
+              icon={<Pencil size={16} color={colors.charcoal} />}
+            >
+              Edit draft
+            </Button>
+            <Button variant="outline" style={{ flex: 1 }} disabled={busy} onPress={() => act('cancel')}>
+              Cancel draft
+            </Button>
+          </View>
+        </View>
+      ) : (
+        receipt.status === 'CONFIRMED' && (
+          <ExportButton url={`/api/admin/stock-receipts/${id}/pdf`} fileName={`${receipt.code}.pdf`} label="Download PDF" />
+        )
+      )}
 
-        <Panel title={`Editions · ${editions}, ${copies.toLocaleString()} ${copies === 1 ? 'copy' : 'copies'}`}>
-          <DataTable
-            columns={columns}
-            rows={receipt.items}
-            rowKey={(item) => item.id}
-            loading={false}
-            caption="Editions on this receipt"
-            empty="No editions on this receipt."
-          />
+      <Panel title="Supplier">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <Building2 size={16} color={colors.forest} style={{ marginTop: 2 }} />
+          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.charcoal }}>{supplier.name}</Text>
+        </View>
+        <View style={{ gap: 4 }}>
+          {[supplier.contactName, supplier.address, supplier.phone, supplier.email, supplier.taxCode ? `Tax code ${supplier.taxCode}` : null]
+            .filter((line): line is string => !!line)
+            .map((line) => (
+              <Text key={line} selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+                {line}
+              </Text>
+            ))}
+        </View>
+      </Panel>
+
+      <Panel title="Summary">
+        <Row label="Purchase type" value={PURCHASE_TYPE[receipt.purchaseType]} />
+        {receipt.importedAt && <Row label="Received" value={formatDateTime(receipt.importedAt)} />}
+        {receipt.importedBy && <Row label="Confirmed by" value={receipt.importedBy} />}
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.charcoal10, paddingTop: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>Receipt value</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.forest }}>{formatCurrencyExact(receipt.totalCost)}</Text>
+          </View>
+        </View>
+      </Panel>
+
+      <Panel title={`Editions · ${editions}, ${copies.toLocaleString()} ${copies === 1 ? 'copy' : 'copies'}`}>
+        {receipt.items.length === 0 && <Text style={{ fontSize: 14, color: colors.charcoal60 }}>No editions on this receipt.</Text>}
+        {receipt.items.map((item, i) => {
+          const stock = draft ? item.currentStock : item.balanceAfter;
+          return (
+            <View
+              key={item.id}
+              style={{
+                gap: 6,
+                paddingTop: i === 0 ? 0 : 12,
+                borderTopWidth: i === 0 ? 0 : 1,
+                borderTopColor: colors.charcoal10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <BookCover src={item.coverImageUrl} title={item.title} iconSize={14} style={{ width: 40, borderRadius: 4 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{item.title}</Text>
+                  <Text style={{ fontSize: 12, color: colors.charcoal60 }}>
+                    {item.sku} · {FORMAT_LABELS[item.format]}
+                  </Text>
+                </View>
+              </View>
+              <Row label="Quantity" value={item.quantity.toLocaleString()} />
+              <Row label="Cover price" value={formatCurrencyExact(item.coverPrice)} />
+              <Row label="Discount" value={`${item.discountPercentage}%`} />
+              <Row label="Unit cost" value={formatCurrencyExact(item.unitCost)} />
+              <Row label="Amount" value={formatCurrencyExact(item.amount)} strong />
+              {receipt.status !== 'CANCELLED' && (
+                <Row label={draft ? 'In stock now' : 'Stock after receipt'} value={stock?.toLocaleString() ?? '—'} />
+              )}
+            </View>
+          );
+        })}
+      </Panel>
+
+      {receipt.note ? (
+        <Panel title="Note">
+          <Text selectable style={{ fontSize: 14, color: colors.charcoal70 }}>
+            {receipt.note}
+          </Text>
         </Panel>
-        {receipt.note && (
-          <Panel title="Note">
-            <p className="whitespace-pre-wrap break-words text-sm text-charcoal/70">{receipt.note}</p>
-          </Panel>
-        )}
-      </div>
+      ) : null}
       {confirm.dialog}
-    </>
+    </AdminScreen>
   );
 }

@@ -1,58 +1,34 @@
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Text, View } from 'react-native';
 import { formatCurrency } from '@/utils/formatCurrency';
 import type { AdminStats } from '@/types/admin.types';
-import { CATEGORY_COLORS, CHART, compactNumber } from './chartTheme';
-import { ChartEmpty, ChartTooltip } from './ChartTooltip';
+import { CATEGORY_COLORS } from './chartTheme';
+import { ChartEmpty } from './ChartTooltip';
+import { colors } from '@/styles/colors';
 
 type Row = AdminStats['byCategory'][number];
 
 /** Sales by top-level category (sub-categories included), one horizontal bar each, biggest first. */
 export default function CategoryChart({ rows }: { rows: Row[] }) {
   if (rows.length === 0) return <ChartEmpty />;
+  const max = Math.max(1, ...rows.map((r) => r.amount));
   return (
-    <div className="w-full" style={{ height: 40 + rows.length * 34 }} role="img" aria-label="Sales by category">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke={CHART.grid} horizontal={false} />
-          <XAxis
-            type="number"
-            tick={{ fill: CHART.axis, fontSize: 12 }}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={compactNumber}
-          />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={130}
-            tick={{ fill: CHART.axis, fontSize: 12 }}
-            tickLine={false}
-            axisLine={false}
-            interval={0}
-          />
-          <Tooltip
-            cursor={{ fill: 'rgb(31 41 55 / 0.04)' }}
-            content={({ active, payload }) => {
-              const r = active ? (payload?.[0]?.payload as Row | undefined) : undefined;
-              if (!r) return null;
-              return (
-                <ChartTooltip
-                  title={r.name}
-                  rows={[
-                    { label: 'Sales', value: formatCurrency(r.amount), color: CHART.revenue },
-                    { label: 'Copies', value: r.quantity },
-                  ]}
-                />
-              );
-            }}
-          />
-          <Bar dataKey="amount" radius={[0, 3, 3, 0]} maxBarSize={22} isAnimationActive={false}>
-            {rows.map((r, i) => (
-              <Cell key={r.categoryId} fill={CATEGORY_COLORS[i % CATEGORY_COLORS.length]} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <View style={{ gap: 12 }} accessibilityLabel="Sales by category">
+      {rows.map((r, i) => (
+        <View key={r.categoryId} style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+            <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+              {r.name}
+            </Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.charcoal }}>{formatCurrency(r.amount)}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: colors.charcoal10 }}>
+              <View style={{ width: `${(r.amount / max) * 100}%`, height: '100%', borderRadius: 5, backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
+            </View>
+            <Text style={{ fontSize: 12, color: colors.charcoal50 }}>{r.quantity} copies</Text>
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }

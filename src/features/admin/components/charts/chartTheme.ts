@@ -5,8 +5,8 @@ export const CHART = {
   revenue: '#1e3f3b',
   profit: '#2b7bb9',
   orders: '#d97736',
-  grid: 'rgb(31 41 55 / 0.1)',
-  axis: 'rgb(31 41 55 / 0.6)',
+  grid: 'rgba(31,41,55,0.10)',
+  axis: 'rgba(31,41,55,0.60)',
 } as const;
 
 /** Categorical colours, picked to stay apart for the common kinds of colour blindness. */
@@ -21,7 +21,12 @@ export const STATUS_COLORS: Record<OrderStatus, string> = {
   CANCELLED: '#9ca3af',
 };
 
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** 1250000 -> "1.3M": axis ticks, where the full amount would not fit. */
-export const compactNumber = (n: number) => compact.format(n);
+/** 1250000 -> "1.3M": axis ticks and tight cards, where the full amount would not fit (Hermes' Intl has no compact notation). */
+export function compactNumber(n: number): string {
+  const abs = Math.abs(n);
+  const trim = (x: number) => String(Math.round(x * 10) / 10);
+  if (abs >= 1e9) return `${trim(n / 1e9)}B`;
+  if (abs >= 1e6) return `${trim(n / 1e6)}M`;
+  if (abs >= 1e3) return `${trim(n / 1e3)}K`;
+  return trim(n);
+}
