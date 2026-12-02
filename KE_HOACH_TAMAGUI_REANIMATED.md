@@ -53,7 +53,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 ## 4. Các giai đoạn
 **Nền tảng**
 - [x] P00 `chore: baseline` — commit nguyên trạng app đã chuyển RN + file kế hoạch này.
-- [ ] P01 `chore(deps)` — cài driver animation Reanimated cho Tamagui, `axios-retry`, `@react-native-community/netinfo` bằng `npx expo install`; kiểm tra `babel.config.js` (worklets của Reanimated 4), `expo-doctor`.
+- [x] P01 `chore(deps)` — cài driver animation Reanimated cho Tamagui, `axios-retry`, `@react-native-community/netinfo` bằng `npx expo install`; kiểm tra `babel.config.js` (worklets của Reanimated 4), `expo-doctor`.
 - [ ] P02 `refactor(theme)` — `tamagui.config.ts`: token màu/space/radius, theme, font serif; `styles/colors.ts` thành shim đọc từ token.
 - [ ] P03 `refactor(ui)` — Button, Badge, Skeleton (shimmer), EmptyState, ErrorBanner, SectionCard bằng Tamagui, **giữ nguyên props**; có hiệu ứng nhấn. Đây là bước thử Tamagui 3.3.3/RN 0.88 trước khi làm tiếp.
 - [ ] P04 `refactor(ui)` — FormField, TextAreaField, SelectField, Checkbox, QuantityStepper.
