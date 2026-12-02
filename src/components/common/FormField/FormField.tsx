@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, type TextInputProps } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { Text, View, YStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 export interface FormFieldProps extends Omit<TextInputProps, 'style' | 'secureTextEntry'> {
@@ -23,24 +24,31 @@ export function FieldShell({
   children,
 }: Pick<FormFieldProps, 'label' | 'optional' | 'error' | 'hint'> & { children: ReactNode }) {
   return (
-    <View style={{ gap: 4 }}>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: colors.charcoal }}>
+    <YStack gap={4}>
+      <Text fontSize={14} fontWeight="600" color="charcoal">
         {label}
-        {optional && <Text style={{ fontWeight: '400', color: colors.charcoal50 }}> (optional)</Text>}
+        {optional && (
+          <Text fontWeight="400" color="charcoal50">
+            {' '}
+            (optional)
+          </Text>
+        )}
       </Text>
       {children}
       {error ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 12, color: colors.red600 }}>
+        <Text role="alert" fontSize={12} color="red600">
           {error}
         </Text>
       ) : hint ? (
         typeof hint === 'string' ? (
-          <Text style={{ fontSize: 12, color: colors.charcoal60 }}>{hint}</Text>
+          <Text fontSize={12} color="charcoal60">
+            {hint}
+          </Text>
         ) : (
           <View>{hint}</View>
         )
       ) : null}
-    </View>
+    </YStack>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { Check, ChevronDown } from 'lucide-react-native';
+import { Text, XStack, YStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 import { FieldShell, inputStyle } from '../FormField/FormField';
 import Modal from '../Modal/Modal';
@@ -48,14 +49,14 @@ export default function SelectField({
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         style={[inputStyle(error), { flexDirection: 'row', alignItems: 'center', opacity: disabled ? 0.5 : 1 }]}
       >
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: selected ? colors.charcoal : colors.charcoal50 }}>
+        <Text numberOfLines={1} flex={1} fontSize={15} color={selected ? 'charcoal' : 'charcoal50'}>
           {selected?.label ?? placeholder}
         </Text>
         <ChevronDown size={18} color={colors.charcoal50} />
       </Pressable>
 
       <Modal open={open} title={label} onClose={() => setOpen(false)} variant="sheet">
-        <View>
+        <YStack>
           {options.map((option) => {
             const active = option.value === value;
             return (
@@ -67,22 +68,17 @@ export default function SelectField({
                 }}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: active }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 14,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.charcoal10,
-                }}
               >
-                <Text style={{ flex: 1, fontSize: 15, fontWeight: active ? '700' : '400', color: colors.charcoal }}>
-                  {option.label}
-                </Text>
-                {active && <Check size={18} color={colors.accent} />}
+                <XStack items="center" py={14} borderBottomWidth={1} borderBottomColor="charcoal10">
+                  <Text flex={1} fontSize={15} fontWeight={active ? '700' : '400'} color="charcoal">
+                    {option.label}
+                  </Text>
+                  {active && <Check size={18} color={colors.accent} />}
+                </XStack>
               </Pressable>
             );
           })}
-        </View>
+        </YStack>
       </Modal>
     </FieldShell>
   );

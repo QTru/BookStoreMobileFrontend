@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput } from 'react-native';
 import { Minus, Plus, Trash2 } from 'lucide-react-native';
+import { XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 interface QuantityStepperProps {
@@ -25,21 +26,17 @@ export default function QuantityStepper({ value, max, onChange, min = 1, disable
   };
 
   const removes = min === 0 && value <= 1;
-  const h = size === 'sm' ? 36 : 44;
   const cell = (off: boolean) => ({ width: 38, height: '100%' as const, alignItems: 'center' as const, justifyContent: 'center' as const, opacity: off ? 0.3 : 1 });
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        height: h,
-        alignSelf: 'flex-start',
-        borderWidth: 1,
-        borderColor: colors.charcoal20,
-        borderRadius: 8,
-        backgroundColor: colors.white,
-      }}
+    <XStack
+      items="center"
+      h={size === 'sm' ? 36 : 44}
+      self="flex-start"
+      borderWidth={1}
+      borderColor="charcoal20"
+      rounded={8}
+      bg="white"
     >
       <Pressable
         onPress={() => onChange(clamp(value - 1))}
@@ -79,6 +76,6 @@ export default function QuantityStepper({ value, max, onChange, min = 1, disable
       >
         <Plus size={16} color={colors.charcoal} />
       </Pressable>
-    </View>
+    </XStack>
   );
 }
