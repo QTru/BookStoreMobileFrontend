@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react-native';
+import { Text, YStack, XStack } from 'tamagui';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { dismissToast, selectToasts, type Toast } from '@/store/slices/toastSlice';
 import { colors } from '@/styles/colors';
@@ -18,14 +20,19 @@ export default function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <View
+    <YStack
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + TAB_BAR_ALLOWANCE, paddingHorizontal: 16, gap: 8 }}
+      position="absolute"
+      l={0}
+      r={0}
+      b={insets.bottom + TAB_BAR_ALLOWANCE}
+      px={16}
+      gap={8}
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />
       ))}
-    </View>
+    </YStack>
   );
 }
 
@@ -50,17 +57,16 @@ function ToastItem({ toast }: { toast: Toast }) {
   };
 
   return (
-    <View
+    // Slides up on arrival, down on leaving; the others close the gap smoothly.
+    <Animated.View
+      entering={FadeInDown.duration(220)}
+      exiting={FadeOutDown.duration(180)}
+      layout={LinearTransition.duration(180)}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
         borderRadius: 10,
         backgroundColor: colors.charcoal,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
         elevation: 6,
         shadowColor: '#000',
         shadowOpacity: 0.2,
@@ -68,16 +74,22 @@ function ToastItem({ toast }: { toast: Toast }) {
         shadowOffset: { width: 0, height: 2 },
       }}
     >
-      <Icon size={18} color={warning ? colors.amber400 : colors.emerald400} />
-      <Text style={{ flex: 1, fontSize: 14, color: colors.paper }}>{toast.message}</Text>
-      {action && (
-        <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.accent }}>{action.label}</Text>
+      <XStack items="center" gap={12} px={16} py={12}>
+        <Icon size={18} color={warning ? colors.amber400 : colors.emerald400} />
+        <Text flex={1} fontSize={14} color="paper">
+          {toast.message}
+        </Text>
+        {action && (
+          <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8}>
+            <Text fontSize={14} fontWeight="700" color="accent">
+              {action.label}
+            </Text>
+          </Pressable>
+        )}
+        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8}>
+          <X size={16} color={colors.paper60} />
         </Pressable>
-      )}
-      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8}>
-        <X size={16} color={colors.paper60} />
-      </Pressable>
-    </View>
+      </XStack>
+    </Animated.View>
   );
 }

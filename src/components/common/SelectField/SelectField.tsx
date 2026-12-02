@@ -49,7 +49,7 @@ export default function SelectField({
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         style={[inputStyle(error), { flexDirection: 'row', alignItems: 'center', opacity: disabled ? 0.5 : 1 }]}
       >
-        <Text numberOfLines={1} flex={1} fontSize={15} color={selected ? 'charcoal' : 'charcoal50'}>
+        <Text numberOfLines={1} flex={1} text="left" fontSize={15} color={selected ? 'charcoal' : 'charcoal50'}>
           {selected?.label ?? placeholder}
         </Text>
         <ChevronDown size={18} color={colors.charcoal50} />
