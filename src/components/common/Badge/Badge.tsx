@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 export type BadgeTone = 'forest' | 'accent' | 'neutral' | 'green' | 'red' | 'amber';
@@ -24,24 +24,15 @@ interface BadgeProps {
 export default function Badge({ children, tone = 'neutral', icon }: BadgeProps) {
   const t = TONES[tone];
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: 4,
-        borderRadius: 999,
-        backgroundColor: t.bg,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-      }}
-    >
+    <XStack items="center" self="flex-start" gap={4} rounded={999} bg={t.bg as never} px={8} py={2}>
       {icon}
       {typeof children === 'string' ? (
-        <Text style={{ fontSize: 12, fontWeight: '600', color: t.fg }}>{children}</Text>
+        <Text fontSize={12} fontWeight="600" color={t.fg as never}>
+          {children}
+        </Text>
       ) : (
         children
       )}
-    </View>
+    </XStack>
   );
 }

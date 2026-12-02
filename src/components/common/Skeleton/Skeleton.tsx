@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 import type { DimensionValue, StyleProp, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { colors } from '@/styles/colors';
 
 interface SkeletonProps {
@@ -10,15 +16,15 @@ interface SkeletonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Pulsing grey placeholder block shown while data loads. */
+/** Grey placeholder block shown while data loads; it fades softly in and out. */
 export default function Skeleton({ width = '100%', height = 16, radius = 6, style }: SkeletonProps) {
-  const opacity = useSharedValue(1);
+  const progress = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withRepeat(withTiming(0.4, { duration: 800 }), -1, true);
-  }, [opacity]);
+    progress.value = withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }), -1, true);
+  }, [progress]);
 
-  const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const animated = useAnimatedStyle(() => ({ opacity: 0.45 + 0.55 * progress.value }));
 
   return (
     <Animated.View

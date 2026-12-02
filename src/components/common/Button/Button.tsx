@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, XStack } from 'tamagui';
+import PressableScale from '@/components/common/PressableScale/PressableScale';
 import { colors } from '@/styles/colors';
 
 export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger';
@@ -27,6 +29,7 @@ const VARIANTS: Record<ButtonVariant, { bg: string; fg: string; border: string }
   ghost: { bg: 'transparent', fg: colors.charcoal70, border: 'transparent' },
 };
 
+/** Rounded button; a press shrinks it slightly (see PressableScale). */
 export default function Button({
   children,
   onPress,
@@ -43,36 +46,34 @@ export default function Button({
   const inactive = disabled || loading;
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={({ pressed }) => [
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor: v.border,
-          backgroundColor: v.bg,
-          paddingVertical: size === 'sm' ? 8 : 12,
-          paddingHorizontal: size === 'sm' ? 12 : 16,
-          opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
-          alignSelf: fullWidth ? 'stretch' : 'flex-start',
-        },
-        style,
-      ]}
+      style={[{ alignSelf: fullWidth ? 'stretch' : 'flex-start', opacity: inactive ? 0.5 : 1 }, style]}
     >
-      {loading ? <ActivityIndicator size="small" color={v.fg} /> : icon}
-      {typeof children === 'string' ? (
-        <Text style={{ color: v.fg, fontWeight: '600', fontSize: size === 'sm' ? 13 : 15 }}>{children}</Text>
-      ) : (
-        children
-      )}
-    </Pressable>
+      <XStack
+        items="center"
+        justify="center"
+        gap={8}
+        rounded={8}
+        borderWidth={1}
+        borderColor={v.border as never}
+        bg={v.bg as never}
+        py={size === 'sm' ? 8 : 12}
+        px={size === 'sm' ? 12 : 16}
+      >
+        {loading ? <ActivityIndicator size="small" color={v.fg} /> : icon}
+        {typeof children === 'string' ? (
+          <Text color={v.fg as never} fontWeight="600" fontSize={size === 'sm' ? 13 : 15}>
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
+      </XStack>
+    </PressableScale>
   );
 }
