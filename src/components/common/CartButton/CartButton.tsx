@@ -1,6 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { ShoppingCart } from 'lucide-react-native';
+import { Text, View } from 'tamagui';
 import { useAppSelector } from '@/store/hooks';
 import { selectCartCount } from '@/features/cart/cartSlice';
 import { colors } from '@/styles/colors';
@@ -8,6 +11,17 @@ import { colors } from '@/styles/colors';
 /** Icon button (for screen headers) that opens the cart tab, with the number of copies in it. */
 export default function CartButton() {
   const count = useAppSelector(selectCartCount);
+
+  // The badge bumps when the count changes (not on first render).
+  const bump = useSharedValue(1);
+  const previous = useRef(count);
+  useEffect(() => {
+    if (previous.current !== count) {
+      bump.set(withSequence(withTiming(1.35, { duration: 90 }), withSpring(1, { damping: 8, stiffness: 220 })));
+    }
+    previous.current = count;
+  }, [count, bump]);
+  const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: bump.value }] }));
 
   return (
     <Pressable
@@ -19,22 +33,13 @@ export default function CartButton() {
     >
       <ShoppingCart size={24} color={colors.charcoal} />
       {count > 0 && (
-        <View
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            minWidth: 20,
-            height: 20,
-            borderRadius: 10,
-            paddingHorizontal: 4,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.accent,
-          }}
-        >
-          <Text style={{ fontSize: 11, fontWeight: '700', color: colors.white }}>{count > 99 ? '99+' : count}</Text>
-        </View>
+        <Animated.View style={[{ position: 'absolute', right: 0, top: 0 }, badgeStyle]}>
+          <View minW={20} h={20} rounded={10} px={4} items="center" justify="center" bg="accent">
+            <Text fontSize={11} fontWeight="700" color="white">
+              {count > 99 ? '99+' : count}
+            </Text>
+          </View>
+        </Animated.View>
       )}
     </Pressable>
   );

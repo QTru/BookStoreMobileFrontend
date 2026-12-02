@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { Search } from 'lucide-react-native';
+import { XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 interface SearchBarProps {
@@ -28,17 +29,7 @@ export default function SearchBar({ variant = 'header', onSubmit }: SearchBarPro
   };
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors.white,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: colors.charcoal10,
-        paddingLeft: 16,
-      }}
-    >
+    <XStack items="center" bg="white" rounded={999} borderWidth={1} borderColor="charcoal10" pl={16}>
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -52,6 +43,6 @@ export default function SearchBar({ variant = 'header', onSubmit }: SearchBarPro
       <Pressable onPress={submit} accessibilityRole="button" accessibilityLabel="Search" style={{ padding: 12 }}>
         <Search size={style.icon} color={colors.forest} />
       </Pressable>
-    </View>
+    </XStack>
   );
 }

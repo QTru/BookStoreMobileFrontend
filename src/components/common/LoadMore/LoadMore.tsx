@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { Text, View } from 'tamagui';
 import { colors } from '@/styles/colors';
 import Button from '../Button/Button';
 
@@ -20,18 +21,20 @@ interface LoadMoreProps {
 export default function LoadMore({ loading = false, hasMore, onLoadMore, endText }: LoadMoreProps) {
   if (loading) {
     return (
-      <View style={{ paddingVertical: 16 }}>
+      <View py={16}>
         <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
   if (!hasMore) {
     return endText ? (
-      <Text style={{ paddingVertical: 16, textAlign: 'center', fontSize: 12, color: colors.charcoal50 }}>{endText}</Text>
+      <Text py={16} text="center" fontSize={12} color="charcoal50">
+        {endText}
+      </Text>
     ) : null;
   }
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+    <View items="center" py={16}>
       <Button variant="outline" size="sm" onPress={onLoadMore}>
         Load more
       </Button>

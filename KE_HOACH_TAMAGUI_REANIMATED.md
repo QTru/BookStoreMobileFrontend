@@ -58,7 +58,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P03 `refactor(ui)` — Button, Badge, Skeleton (shimmer), EmptyState, ErrorBanner, SectionCard bằng Tamagui, **giữ nguyên props**; có hiệu ứng nhấn. Đây là bước thử Tamagui 3.3.3/RN 0.88 trước khi làm tiếp.
 - [x] P04 `refactor(ui)` — FormField, TextAreaField, SelectField, Checkbox, QuantityStepper.
 - [x] P05 `refactor(ui)` — Modal (dialog + bottom Sheet trượt) và Toaster (trượt vào/ra).
-- [ ] P06 `refactor(ui)` — Screen, BookCover, StarRating, SearchBar, LoadMore, CartButton, `(tabs)/_layout.tsx` (badge giỏ nảy khi đổi số).
+- [x] P06 `refactor(ui)` — Screen, BookCover, StarRating, SearchBar, LoadMore, CartButton, `(tabs)/_layout.tsx` (badge giỏ nảy khi đổi số).
 
 **Tầng dữ liệu**
 - [ ] P07 `feat(data)` — axios-retry trong `services/api.ts` theo quy tắc mục 2 (có abort signal, `Retry-After`).

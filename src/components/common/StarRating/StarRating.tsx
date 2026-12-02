@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
 import { Star } from 'lucide-react-native';
+import { Text, View, XStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 
 interface StarRatingProps {
@@ -13,29 +13,30 @@ export default function StarRating({ rating, reviewCount, size = 14 }: StarRatin
     Array.from({ length: 5 }, (_, i) => <Star key={i} size={size} color={color} fill={color} strokeWidth={0} />);
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <View accessible accessibilityRole="image" accessibilityLabel={`Rated ${rating} out of 5`}>
-        <View style={{ flexDirection: 'row' }}>{stars(colors.charcoal20)}</View>
+    <XStack items="center" gap={4}>
+      <View position="relative" role="img" aria-label={`Rated ${rating} out of 5`}>
+        <XStack>{stars(colors.charcoal20)}</XStack>
         {/* Filled stars clipped to the rating, so 4.3 shows a partial star. */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            bottom: 0,
-            width: `${Math.min(Math.max(rating / 5, 0), 1) * 100}%`,
-            overflow: 'hidden',
-            flexDirection: 'row',
-          }}
+        <XStack
+          position="absolute"
+          t={0}
+          l={0}
+          b={0}
+          w={`${Math.min(Math.max(rating / 5, 0), 1) * 100}%` as never}
+          overflow="hidden"
         >
           {stars(colors.amber500).map((star) => (
-            <View key={star.key} style={{ flexShrink: 0 }}>
+            <View key={star.key} shrink={0}>
               {star}
             </View>
           ))}
-        </View>
+        </XStack>
       </View>
-      {reviewCount !== undefined && <Text style={{ fontSize: 12, color: colors.charcoal60 }}>({reviewCount})</Text>}
-    </View>
+      {reviewCount !== undefined && (
+        <Text fontSize={12} color="charcoal60">
+          ({reviewCount})
+        </Text>
+      )}
+    </XStack>
   );
 }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { BookOpen } from 'lucide-react-native';
+import { Text, View, YStack } from 'tamagui';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
 
@@ -25,13 +26,13 @@ export default function BookCover({ src, title, iconSize = 40, children, style }
   const [failed, setFailed] = useState(false);
 
   return (
-    <View style={[{ aspectRatio: 2 / 3, overflow: 'hidden', backgroundColor: colors.forest05 }, style]}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
+    <View position="relative" style={[{ aspectRatio: 2 / 3 }, style]} overflow="hidden" bg="forest05">
+      <YStack flex={1} items="center" justify="center" gap={8} p={12}>
         <BookOpen size={iconSize} color={colors.forest40} />
-        <Text numberOfLines={3} style={{ fontFamily: serifFont, fontSize: 13, textAlign: 'center', color: colors.forest60 }}>
+        <Text numberOfLines={3} style={{ fontFamily: serifFont }} fontSize={13} text="center" color="forest60">
           {title}
         </Text>
-      </View>
+      </YStack>
       {src && !failed && (
         <Image
           source={{ uri: src }}
