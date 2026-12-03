@@ -8,6 +8,7 @@ import { cartSyncMiddleware, refreshCartOnFocus } from '@/features/cart/cartSync
 import { loadCart, loadVoucher, saveCart, saveVoucher } from '@/features/cart/cartStorage';
 import { authReducer, loggedIn } from '@/features/auth/authSlice';
 import { loadAuth, saveAuth } from '@/features/auth/authStorage';
+import { configureTracker } from '@/features/tracking';
 import { toastReducer } from './slices/toastSlice';
 
 // Storage on a phone is asynchronous, so the store starts empty and hydrateStore() fills it in
@@ -42,6 +43,12 @@ setupListeners(store.dispatch, (_dispatch, { onFocus, onFocusLost, onOnline, onO
     subscription.remove();
     unsubscribeNet();
   };
+});
+
+// The behaviour tracker sends the token of whoever is signed in; admins are not tracked.
+configureTracker(() => {
+  const { token, user } = store.getState().auth;
+  return { token, isAdmin: user?.role === 'ADMIN' };
 });
 
 export type RootState = ReturnType<typeof store.getState>;
