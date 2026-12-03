@@ -61,7 +61,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P06 `refactor(ui)` — Screen, BookCover, StarRating, SearchBar, LoadMore, CartButton, `(tabs)/_layout.tsx` (badge giỏ nảy khi đổi số).
 
 **Tầng dữ liệu**
-- [ ] P07 `feat(data)` — axios-retry trong `services/api.ts` theo quy tắc mục 2 (có abort signal, `Retry-After`).
+- [x] P07 `feat(data)` — axios-retry trong `services/api.ts` theo quy tắc mục 2 (có abort signal, `Retry-After`).
 - [ ] P08 `feat(data)` — NetInfo trong `setupListeners`, hook `usePolling`, hằng số chu kỳ ở `config/env.ts`, mẫu "dữ liệu cũ + dải Thử lại".
 - [ ] P09 `feat(tracking)` — `utils/clientIds` (AsyncStorage) + interceptor `X-Anonymous-Id`/`X-Session-Id`.
 - [ ] P10 `feat(tracking)` — `types/tracking.types.ts`, `tracker` (gom lô, flush khi background), `configureTracker` trong `store/index.ts`.

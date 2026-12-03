@@ -12,3 +12,6 @@ export const FILTERS_CACHE_SEC = 3600;
 
 /** How often the catalogue refreshes itself while the app is in the foreground. */
 export const CATALOGUE_POLL_MS = 60_000;
+
+/** One request gives up after this long (it is then retried, see services/retry.ts). */
+export const API_TIMEOUT_MS = 10_000;

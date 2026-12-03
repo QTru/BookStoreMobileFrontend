@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { API_BASE_URL } from '@/config/env';
+import { API_BASE_URL, API_TIMEOUT_MS } from '@/config/env';
+import { installRetry } from './retry';
 
 /** Error returned by the backend (Spring ProblemDetail) or a network failure. */
 export class ApiError extends Error {
@@ -39,9 +40,14 @@ export function serializeParams(params: Record<string, QueryValue> = {}): string
 /** Shared axios instance for the whole app. */
 const api = axios.create({
   baseURL: API_BASE_URL,
+  // A hung connection must fail (and be retried) instead of waiting forever.
+  timeout: API_TIMEOUT_MS,
   headers: { Accept: 'application/json' },
   paramsSerializer: { serialize: (params) => serializeParams(params as Record<string, QueryValue>) },
 });
+
+// Failed reads are tried again a few times (services/retry.ts).
+installRetry(api);
 
 /** Turns an axios failure into an ApiError (status 0 = server unreachable). */
 export function toApiError(error: unknown): ApiError {
