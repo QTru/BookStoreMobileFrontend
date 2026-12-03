@@ -66,7 +66,7 @@ Không làm: animation chuyển màn tùy biến, parallax, gesture phức tạp
 - [x] P09 `feat(tracking)` — `utils/clientIds` (AsyncStorage) + interceptor `X-Anonymous-Id`/`X-Session-Id`.
 - [x] P10 `feat(tracking)` — `types/tracking.types.ts`, `tracker` (gom lô, flush khi background), `configureTracker` trong `store/index.ts`.
 - [x] P11 `feat(tracking)` — `events.ts`, hooks `useImpression`, `useDwell`, `useReadingSession`.
-- [ ] P12 `feat(reco)` — `types/recommendation.types.ts`, `recommendationApi`, nhãn lý do, `RecommendedShelf` (ForYou + Similar).
+- [x] P12 `feat(reco)` — `types/recommendation.types.ts`, `recommendationApi`, nhãn lý do, `RecommendedShelf` (ForYou + Similar).
 
 **Màn khách hàng** (mỗi màn một commit: giao diện Tamagui/Reanimated + polling + tracking của màn đó; đối chiếu file web tương ứng)
 - [ ] P13 `refactor(login)` — Login + Register (mẫu chuẩn, `routeFieldError`).

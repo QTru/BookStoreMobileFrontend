@@ -4,7 +4,7 @@ import { track } from '../tracker';
 /** What FlatList passes for each item whose visibility changed (its own type is not exported). */
 interface ViewToken {
   item: unknown;
-  index: number | null;
+  index?: number | null;
   isViewable: boolean;
 }
 

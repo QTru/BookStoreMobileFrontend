@@ -8,6 +8,7 @@ import type { BookSummary } from '@/types/catalogue.types';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { colors } from '@/styles/colors';
 import { serifFont } from '@/styles/fonts';
+import { trackClick } from '@/features/tracking';
 import FormatPicker from '@/features/cart/components/FormatPicker/FormatPicker';
 import { FORMAT_LABELS } from '../../catalogueLabels';
 
@@ -15,12 +16,20 @@ interface BookCardProps {
   book: BookSummary;
   /** Sizing from the parent: `flex: 1` in the grid, a fixed `width` in a shelf. */
   style?: StyleProp<ViewStyle>;
+  /** Where the card is shown (home, search, similar...): reported with its clicks. */
+  surface?: string;
+  /** Rank inside its list (0 is first). */
+  position?: number;
+  /** The recommendation list the card belongs to. */
+  requestId?: string;
+  /** One line under the authors, e.g. why the book is recommended. */
+  note?: string;
 }
 
 const formatAuthors = (authors: string[]) =>
   authors.length <= 2 ? authors.join(', ') : `${authors.slice(0, 2).join(', ')} +${authors.length - 2}`;
 
-export default function BookCard({ book, style }: BookCardProps) {
+export default function BookCard({ book, style, surface = 'other', position, requestId, note }: BookCardProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const closePicker = useCallback(() => setPickerOpen(false), []);
   const discountPercent =
@@ -40,7 +49,10 @@ export default function BookCard({ book, style }: BookCardProps) {
       ]}
     >
       <Pressable
-        onPress={() => router.push(`/books/${book.slug}` as never)}
+        onPress={() => {
+          trackClick(book.id, surface, position, requestId);
+          router.push(`/books/${book.slug}` as never);
+        }}
         accessibilityRole="link"
         accessibilityLabel={book.title}
         style={{ flex: 1 }}
@@ -70,6 +82,11 @@ export default function BookCard({ book, style }: BookCardProps) {
           <Text numberOfLines={1} style={{ fontSize: 12, color: colors.charcoal60 }}>
             {formatAuthors(book.authors)}
           </Text>
+          {note && (
+            <Text numberOfLines={2} style={{ fontSize: 12, fontWeight: '500', color: colors.forest }}>
+              {note}
+            </Text>
+          )}
 
           {book.reviewCount > 0 ? (
             <StarRating rating={book.avgRating} reviewCount={book.reviewCount} size={12} />
