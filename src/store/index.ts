@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
+import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { baseApi } from '@/services/baseApi';
 import { applyVoucher, cartReducer, replaceCart, type CartState } from '@/features/cart/cartSlice';
@@ -25,13 +26,22 @@ export const store = configureStore({
     getDefaultMiddleware().prepend(cartSyncMiddleware.middleware).concat(baseApi.middleware),
 });
 
-// Enables refetchOnFocus / refetchOnReconnect, with "focus" meaning the app coming to the foreground.
-setupListeners(store.dispatch, (_dispatch, { onFocus, onFocusLost }) => {
+// Enables refetchOnFocus / refetchOnReconnect. "Focus" means the app coming to the foreground; "online" comes from
+// NetInfo, so polling pauses (hooks/usePolling) while the phone has no connection and refetches when it returns.
+setupListeners(store.dispatch, (_dispatch, { onFocus, onFocusLost, onOnline, onOffline }) => {
   const subscription = AppState.addEventListener('change', (status) => {
     if (status === 'active') onFocus();
     else onFocusLost();
   });
-  return () => subscription.remove();
+  // isInternetReachable is null until it has been checked: treat "unknown" as online.
+  const unsubscribeNet = NetInfo.addEventListener((state) => {
+    if (state.isConnected === false || state.isInternetReachable === false) onOffline();
+    else onOnline();
+  });
+  return () => {
+    subscription.remove();
+    unsubscribeNet();
+  };
 });
 
 export type RootState = ReturnType<typeof store.getState>;

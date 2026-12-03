@@ -30,8 +30,10 @@ export const colors = {
   green50: '#f0fdf4',
   green600: '#16a34a',
   green700: '#15803d',
+  amber50: '#fffbeb',
   amber400: '#fbbf24',
   amber500: '#f59e0b',
+  amber700: '#b45309',
   emerald400: '#34d399',
   emerald500: '#10b981',
 } as const;

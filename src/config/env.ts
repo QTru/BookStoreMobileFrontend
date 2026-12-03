@@ -15,3 +15,11 @@ export const CATALOGUE_POLL_MS = 60_000;
 
 /** One request gives up after this long (it is then retried, see services/retry.ts). */
 export const API_TIMEOUT_MS = 10_000;
+
+/** Polling intervals (RTK Query `pollingInterval`). Only a focused screen with a connection polls (hooks/usePolling). */
+export const HOME_POLL_MS = 300_000;
+export const RECOMMENDATION_POLL_MS = 300_000;
+export const ORDERS_POLL_MS = 30_000;
+/** Payment status while the customer is on the pay screen. */
+export const PAYMENT_POLL_MS = 5_000;
+export const ADMIN_POLL_MS = 30_000;

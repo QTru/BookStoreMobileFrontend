@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { CATALOGUE_POLL_MS } from '@/config/env';
+import { usePolling } from '@/hooks/usePolling';
 import { useAppDispatch } from '@/store/hooks';
 import type { BookSummary, CatalogueFacets, CatalogueQuery, CategoryOption } from '@/types/catalogue.types';
 import { catalogueApi, useGetCatalogueFiltersQuery, useSearchBooksQuery } from '../services/catalogueApi';
@@ -11,10 +12,7 @@ import { catalogueApi, useGetCatalogueFiltersQuery, useSearchBooksQuery } from '
  */
 export function useCatalogueBooks(query: CatalogueQuery) {
   const dispatch = useAppDispatch();
-  const { data, currentData, isFetching, error, refetch } = useSearchBooksQuery(query, {
-    pollingInterval: CATALOGUE_POLL_MS,
-    skipPollingIfUnfocused: true,
-  });
+  const { data, currentData, isFetching, error, refetch } = useSearchBooksQuery(query, usePolling(CATALOGUE_POLL_MS));
 
   const key = JSON.stringify(query);
   const [extra, setExtra] = useState<{ key: string; pages: BookSummary[][]; failed: boolean; loading: boolean }>({
