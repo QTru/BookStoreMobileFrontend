@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL, API_TIMEOUT_MS } from '@/config/env';
+import { getAnonymousId, getSessionId } from '@/utils/clientIds';
 import { installRetry } from './retry';
 
 /** Error returned by the backend (Spring ProblemDetail) or a network failure. */
@@ -44,6 +45,14 @@ const api = axios.create({
   timeout: API_TIMEOUT_MS,
   headers: { Accept: 'application/json' },
   paramsSerializer: { serialize: (params) => serializeParams(params as Record<string, QueryValue>) },
+});
+
+// Every request says which device and launch it came from; the backend uses this to tie a guest's
+// behaviour events to the account after sign-in (see features/tracking).
+api.interceptors.request.use(async (config) => {
+  config.headers.set('X-Anonymous-Id', await getAnonymousId());
+  config.headers.set('X-Session-Id', getSessionId());
+  return config;
 });
 
 // Failed reads are tried again a few times (services/retry.ts).
